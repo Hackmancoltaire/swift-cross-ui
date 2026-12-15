@@ -22,6 +22,9 @@ class _App<AppRoot: App>: ModelObserver {
 
     /// Used by the ``ModelObserver`` protocol to prevent duplicate view updates.
     var currentViewModelObservationID: UUID?
+    /// Used by the ``ModelObserver`` protocol to order updates. Always 0, as
+    /// this observer sits above every view graph node.
+    let observerSequence: UInt64 = 0
 
     /// Wraps a user's app implementation.
     init(_ app: AppRoot, backend: AppRoot.Backend) {

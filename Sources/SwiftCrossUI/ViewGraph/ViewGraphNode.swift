@@ -62,6 +62,10 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
 
     /// Used by the ``ModelObserver`` protocol to prevent duplicate view updates.
     var currentViewModelObservationID: UUID?
+    /// Used by the ``ModelObserver`` protocol to order updates. Assigned before
+    /// the node's children are created, so it's greater than the sequence numbers
+    /// of all of the node's ancestors.
+    let observerSequence: UInt64 = ModelObserverUpdateBatch.shared.nextSequence()
 
     /// Creates a node for a given view while also creating the nodes for its children, creating
     /// the view's widget, and starting to observe its state for changes.

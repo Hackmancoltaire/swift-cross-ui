@@ -22,6 +22,9 @@ final class WindowReference<SceneType: WindowingScene>: ModelObserver {
 
     /// Used by the ``ModelObserver`` protocol to prevent duplicate view updates.
     var currentViewModelObservationID: UUID?
+    /// Used by the ``ModelObserver`` protocol to order updates. Always 0, as
+    /// this observer sits above every view graph node.
+    let observerSequence: UInt64 = 0
 
     /// - Parameters:
     ///   - closeHandler: The action to perform when the window is closed. Should
