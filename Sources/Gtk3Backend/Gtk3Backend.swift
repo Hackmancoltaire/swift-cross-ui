@@ -73,7 +73,7 @@ public final class Gtk3Backend {
         )
         let font = environment.resolvedFont
         switch font.identifier.kind {
-            case .system:
+            case .system, .custom:
                 properties.append(.fontSize(font.pointSize))
                 let weightNumber =
                     switch font.weight {
@@ -97,11 +97,15 @@ public final class Gtk3Backend {
                             900
                     }
                 properties.append(.fontWeight(weightNumber))
-                switch font.design {
-                    case .monospaced:
-                        properties.append(.fontFamily("monospace"))
-                    case .default:
-                        break
+                if case .custom(let family, _) = font.identifier.kind {
+                    // Quote the family name so that names containing spaces or
+                    // generic family keywords are interpreted literally.
+                    let escapedFamily = family
+                        .replacingOccurrences(of: "\\", with: "\\\\")
+                        .replacingOccurrences(of: "\"", with: "\\\"")
+                    properties.append(.fontFamily("\"\(escapedFamily)\""))
+                } else if font.design == .monospaced {
+                    properties.append(.fontFamily("monospace"))
                 }
         }
 

@@ -15,6 +15,40 @@ public struct Font: Hashable, Sendable {
         return Font(kind: kind)
     }
 
+    /// Gets a font from a custom font family.
+    ///
+    /// SwiftCrossUI doesn't load font files itself. The font must already be
+    /// available to the backend, e.g. registered with the system or bundled
+    /// with the app in a way that the backend's UI framework can load it.
+    ///
+    /// Custom fonts resolve like system fonts of the same size (line height,
+    /// emphasized weight, etc.); only the family used to render text differs.
+    /// If a backend can't find the family, it falls back to the system font.
+    ///
+    /// - Parameters:
+    ///   - family: The font's family name.
+    ///   - source: A backend-specific location to load the font from. WinUIBackend
+    ///     passes it to `FontFamily` (e.g. `ms-appx:///Fonts/MyFont.ttf#My Font`).
+    ///     Backends that look fonts up by name ignore it. If `nil`, backends use
+    ///     `family` instead.
+    ///   - size: The font's point size.
+    ///   - weight: The font's weight. Defaults to ``Weight/regular``.
+    /// - Returns: The custom font.
+    public static func custom(
+        _ family: String,
+        source: String? = nil,
+        size: Double,
+        weight: Weight? = nil
+    ) -> Font {
+        let kind = Kind.concrete(
+            identifier: Resolved.Identifier(kind: .custom(family: family, source: source)),
+            size: size,
+            weight: weight,
+            design: nil
+        )
+        return Font(kind: kind)
+    }
+
     /// Gets a system font that uses the specified style, weight, and design.
     public static func system(
         _ style: Font.TextStyle,
@@ -260,7 +294,12 @@ public struct Font: Hashable, Sendable {
             public static let system = Self(kind: .system)
 
             @_spi(Backends) public enum Kind: Hashable, Sendable {
+                /// The system font.
                 case system
+                /// A custom font family (see ``Font/custom(_:source:size:weight:)``).
+                ///
+                /// `source` is a backend-specific location to load the font from.
+                case custom(family: String, source: String?)
             }
         }
 
@@ -291,10 +330,10 @@ public struct Font: Hashable, Sendable {
         switch kind {
             case .concrete(let identifier, let size, let weight, let design):
                 switch identifier.kind {
-                    case .system:
+                    case .system, .custom:
                         emphasizedWeight = .bold
                         resolved = Resolved(
-                            identifier: .system,
+                            identifier: identifier,
                             pointSize: size,
                             // TODO: Research which line height ratio would be
                             //   the best default (or any alternatives to a

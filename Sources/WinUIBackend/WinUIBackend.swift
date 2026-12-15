@@ -310,6 +310,11 @@ extension EnvironmentValues {
         let resolvedFont = resolvedFont
         control.fontSize = resolvedFont.pointSize
         control.fontWeight.weight = resolvedFont.winUIFontWeight
+        if let fontFamily = resolvedFont.winUIFontFamily {
+            control.fontFamily = fontFamily
+        } else {
+            try? control.clearValue(WinUI.Control.fontFamilyProperty)
+        }
         control.foreground = winUIForegroundBrush
         control.isEnabled = isEnabled
         if resolvedFont.isItalic {
@@ -328,6 +333,11 @@ extension EnvironmentValues {
         let resolvedFont = resolvedFont
         textBlock.fontSize = resolvedFont.pointSize
         textBlock.fontWeight.weight = resolvedFont.winUIFontWeight
+        if let fontFamily = resolvedFont.winUIFontFamily {
+            textBlock.fontFamily = fontFamily
+        } else {
+            try? textBlock.clearValue(WinUI.TextBlock.fontFamilyProperty)
+        }
         textBlock.foreground = winUIForegroundBrush
         textBlock.lineHeight = resolvedFont.lineHeight
 
@@ -338,6 +348,30 @@ extension EnvironmentValues {
 }
 
 extension Font.Resolved {
+    /// `FontFamily` objects created for custom fonts, keyed by source.
+    @MainActor
+    private static var winUIFontFamilies: [String: FontFamily] = [:]
+
+    /// The font family to use for this font, or `nil` to use the default font
+    /// family.
+    ///
+    /// `FontFamily` objects are cached so that updating a view's environment
+    /// doesn't create a new font family each time.
+    @MainActor
+    var winUIFontFamily: FontFamily? {
+        guard case .custom(let family, let source) = identifier.kind else {
+            return nil
+        }
+
+        let familySource = source ?? family
+        if let fontFamily = Self.winUIFontFamilies[familySource] {
+            return fontFamily
+        }
+        let fontFamily = FontFamily(familySource)
+        Self.winUIFontFamilies[familySource] = fontFamily
+        return fontFamily
+    }
+
     var winUIFontWeight: UInt16 {
         switch weight {
             case .ultraLight:

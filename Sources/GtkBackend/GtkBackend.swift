@@ -85,7 +85,7 @@ public final class GtkBackend {
         )
         let font = environment.resolvedFont
         switch font.identifier.kind {
-            case .system:
+            case .system, .custom:
                 properties.append(.fontSize(font.pointSize))
                 // For some reason I had to tweak these a bit to make them match
                 // up with AppKit's font weights. I didn't have to do that for
@@ -113,11 +113,15 @@ public final class GtkBackend {
                             900
                     }
                 properties.append(.fontWeight(weightNumber))
-                switch font.design {
-                    case .monospaced:
-                        properties.append(.fontFamily("monospace"))
-                    case .default:
-                        break
+                if case .custom(let family, _) = font.identifier.kind {
+                    // Quote the family name so that names containing spaces or
+                    // generic family keywords are interpreted literally.
+                    let escapedFamily = family
+                        .replacingOccurrences(of: "\\", with: "\\\\")
+                        .replacingOccurrences(of: "\"", with: "\\\"")
+                    properties.append(.fontFamily("\"\(escapedFamily)\""))
+                } else if font.design == .monospaced {
+                    properties.append(.fontFamily("monospace"))
                 }
         }
 

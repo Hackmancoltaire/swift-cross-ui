@@ -125,6 +125,8 @@ extension AppKitBackend: BackendFeatures.TextViews {
                     case .monospaced:
                         nsFont = NSFont.monospacedSystemFont(ofSize: size, weight: weight)
                 }
+            case .custom(let family, _):
+                nsFont = customFont(family: family, size: size, weight: weight)
         }
 
         if font.isItalic {
@@ -132,6 +134,37 @@ extension AppKitBackend: BackendFeatures.TextViews {
         } else {
             return nsFont
         }
+    }
+
+    /// A key for ``customFonts``.
+    private struct CustomFontKey: Hashable {
+        var family: String
+        var size: CGFloat
+        var weight: CGFloat
+    }
+
+    /// Custom fonts that have already been matched. Matching a font descriptor
+    /// is relatively slow and text views resolve their font on every update, so
+    /// each family, size and weight is only matched once.
+    private static var customFonts: [CustomFontKey: NSFont] = [:]
+
+    /// Gets the installed font from the given family with the closest weight to
+    /// `weight`, falling back to the system font if the family isn't available.
+    static func customFont(family: String, size: CGFloat, weight: NSFont.Weight) -> NSFont {
+        let key = CustomFontKey(family: family, size: size, weight: weight.rawValue)
+        if let font = customFonts[key] {
+            return font
+        }
+
+        let descriptor = NSFontDescriptor(fontAttributes: [
+            .family: family,
+            .traits: [NSFontDescriptor.TraitKey.weight: weight],
+        ])
+        let font =
+            NSFont(descriptor: descriptor, size: size)
+                ?? NSFont.systemFont(ofSize: size, weight: weight)
+        customFonts[key] = font
+        return font
     }
 
     static func weight(for weight: Font.Weight) -> NSFont.Weight {
