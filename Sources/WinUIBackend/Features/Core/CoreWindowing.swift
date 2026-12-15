@@ -2,6 +2,7 @@
 import WinUI
 import Foundation
 import UWP
+import WinSDK
 
 // swiftlint:disable force_try
 extension WinUIBackend: BackendFeatures.CoreWindowing {
@@ -52,8 +53,66 @@ extension WinUIBackend: BackendFeatures.CoreWindowing {
 
         if let size {
             setSize(ofWindow: window, to: size)
+            fitToWorkArea(window)
         }
         return window
+    }
+
+    /// Shrinks a window that doesn't fit within its monitor's work area (the
+    /// monitor's bounds minus the taskbar) to fit, and centers it within the
+    /// work area.
+    ///
+    /// Default window sizes are given in logical pixels, so at high scale factors
+    /// they can easily exceed the screen's size (e.g. 1280x800 at 250% scaling on
+    /// a 2560x1600 screen), in which case the window would otherwise extend under
+    /// the taskbar and off the bottom of the screen.
+    private func fitToWorkArea(_ window: Window) {
+        guard
+            let appWindow = window.cachedAppWindow,
+            let hwnd = appWindow.getHWND(),
+            let monitor = MonitorFromWindow(hwnd, DWORD(bitPattern: MONITOR_DEFAULTTONEAREST))
+        else {
+            return
+        }
+
+        var info = MONITORINFO()
+        info.cbSize = DWORD(MemoryLayout<MONITORINFO>.size)
+        guard GetMonitorInfoW(monitor, &info) else {
+            return
+        }
+
+        let workArea = info.rcWork
+        let workAreaWidth = workArea.right - workArea.left
+        let workAreaHeight = workArea.bottom - workArea.top
+
+        // The outer size includes the window's title bar and borders.
+        let outerSize = appWindow.size
+        guard outerSize.width > workAreaWidth || outerSize.height > workAreaHeight else {
+            return
+        }
+
+        let clientSize = appWindow.clientSize
+        let decorationWidth = outerSize.width - clientSize.width
+        let decorationHeight = outerSize.height - clientSize.height
+        let width = min(outerSize.width, workAreaWidth)
+        let height = min(outerSize.height, workAreaHeight)
+
+        do {
+            try appWindow.resizeClient(
+                UWP.SizeInt32(
+                    width: width - decorationWidth,
+                    height: height - decorationHeight
+                )
+            )
+            try appWindow.move(
+                UWP.PointInt32(
+                    x: workArea.left + (workAreaWidth - width) / 2,
+                    y: workArea.top + (workAreaHeight - height) / 2
+                )
+            )
+        } catch {
+            logger.warning("Failed to fit window to work area: \(error)")
+        }
     }
 
     public func updateWindow(_ window: Window, environment: EnvironmentValues) {
