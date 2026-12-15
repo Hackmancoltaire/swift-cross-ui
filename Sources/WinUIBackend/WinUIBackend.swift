@@ -65,6 +65,10 @@ public final class WinUIBackend {
 
     var windows: [Window] = []
 
+    /// The most recently set application menu, so that it can be applied to
+    /// windows created after it was set.
+    var applicationMenu: (submenus: [ResolvedMenu.Submenu], environment: EnvironmentValues)?
+
     var measurementTextBlock: TextBlock!
 
     struct Error: LocalizedError {

@@ -6,6 +6,8 @@ extension WinUIBackend: BackendFeatures.ApplicationMenus {
         _ submenus: [ResolvedMenu.Submenu],
         environment: EnvironmentValues
     ) {
+        applicationMenu = (submenus, environment)
+
         let items = submenus.map { submenu in
             let item = MenuBarItem()
             item.title = submenu.label

@@ -14,6 +14,14 @@ extension WinUIBackend: BackendFeatures.CoreWindowing {
     public func createWindow(withDefaultSize size: SIMD2<Int>?, id: String) -> Window {
         let window = CustomWindow()
         windows.append(window)
+
+        // The application menu is usually set before the first window gets
+        // created, so apply it to new windows. This has to happen before the
+        // window's size is set, because the menu bar's height counts towards it.
+        if let applicationMenu {
+            setApplicationMenu(applicationMenu.submenus, environment: applicationMenu.environment)
+        }
+
         window.closed.addHandler { _, _ in
             self.windows.removeAll { other in
                 window === other
