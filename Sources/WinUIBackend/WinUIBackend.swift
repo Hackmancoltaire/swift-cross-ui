@@ -66,6 +66,8 @@ public final class WinUIBackend {
     var windows: [Window] = []
 
     var measurementTextBlock: TextBlock!
+    /// Used to measure rich text. Created when first needed.
+    var measurementRichTextBlock: TextBlock?
 
     struct Error: LocalizedError {
         var message: String
