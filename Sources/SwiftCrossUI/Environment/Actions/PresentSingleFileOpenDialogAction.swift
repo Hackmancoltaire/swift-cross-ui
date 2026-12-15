@@ -26,6 +26,9 @@ public struct PresentSingleFileOpenDialogAction: Sendable {
     ///     to directories) in the dialog. Defaults to `true`.
     ///   - allowSelectingDirectories: Whether to allow selecting directories
     ///     in the dialog. Defaults to `true`.
+    ///   - allowedContentTypes: The content types that the user can select,
+    ///     matched by file extension (ignoring case). Defaults to an empty
+    ///     array, which allows files of any type to be selected.
     /// - Returns: The URL of the user's chosen file, or `nil` if the user
     ///   cancelled the dialog.
     public func callAsFunction(
@@ -35,7 +38,8 @@ public struct PresentSingleFileOpenDialogAction: Sendable {
         initialDirectory: URL? = nil,
         showHiddenFiles: Bool = false,
         allowSelectingFiles: Bool = true,
-        allowSelectingDirectories: Bool = false
+        allowSelectingDirectories: Bool = false,
+        allowedContentTypes: [ContentType] = []
     ) async -> URL? {
         guard let backend = backend as? any BackendFeatures.FileOpenDialogs else {
             logger.warnOnce("\(type(of: backend)) does not support file open dialogs")
@@ -51,9 +55,9 @@ public struct PresentSingleFileOpenDialogAction: Sendable {
                         fileDialogOptions: FileDialogOptions(
                             title: title,
                             defaultButtonLabel: defaultButtonLabel,
-                            allowedContentTypes: [],
+                            allowedContentTypes: allowedContentTypes,
                             showHiddenFiles: showHiddenFiles,
-                            allowOtherContentTypes: true,
+                            allowOtherContentTypes: allowedContentTypes.isEmpty,
                             initialDirectory: initialDirectory
                         ),
                         openDialogOptions: OpenDialogOptions(

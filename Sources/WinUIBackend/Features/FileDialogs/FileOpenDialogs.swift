@@ -18,7 +18,14 @@ extension WinUIBackend: BackendFeatures.FileOpenDialogs {
         let interface: SwiftIInitializeWithWindow = try! picker.thisPtr.QueryInterface()
         try! interface.initialize(with: hwnd)
 
-        picker.fileTypeFilter.append("*")
+        let allowedExtensions = fileDialogOptions.allowedContentTypes.flatMap(\.fileExtensions)
+        if allowedExtensions.isEmpty {
+            picker.fileTypeFilter.append("*")
+        } else {
+            for fileExtension in allowedExtensions {
+                picker.fileTypeFilter.append(".\(fileExtension)")
+            }
+        }
 
         if openDialogOptions.allowMultipleSelections {
             let promise = try! picker.pickMultipleFilesAsync()!

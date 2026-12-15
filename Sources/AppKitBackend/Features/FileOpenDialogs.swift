@@ -15,7 +15,22 @@ extension AppKitBackend: BackendFeatures.FileOpenDialogs {
         panel.showsHiddenFiles = fileDialogOptions.showHiddenFiles
         panel.allowsOtherFileTypes = fileDialogOptions.allowOtherContentTypes
 
-        // TODO: allowedContentTypes
+        // We filter by file extension with a delegate rather than setting
+        // `allowedContentTypes`, because UTTypes created from file extensions
+        // don't reliably match files whose extensions differ in case (e.g. a
+        // `.TXT` file when the allowed extension is `txt`).
+        let allowedExtensions = Set(
+            fileDialogOptions.allowedContentTypes
+                .flatMap(\.fileExtensions)
+                .map { $0.lowercased() }
+        )
+        let delegate: NSOpenPanelExtensionFilter?
+        if allowedExtensions.isEmpty {
+            delegate = nil
+        } else {
+            delegate = NSOpenPanelExtensionFilter(allowedExtensions: allowedExtensions)
+            panel.delegate = delegate
+        }
 
         panel.allowsMultipleSelection = openDialogOptions.allowMultipleSelections
         panel.canChooseFiles = openDialogOptions.allowSelectingFiles
@@ -25,6 +40,10 @@ extension AppKitBackend: BackendFeatures.FileOpenDialogs {
             guard response != .continue else {
                 return
             }
+
+            // The panel only holds a weak reference to its delegate, so we
+            // keep the delegate alive until the panel has been dismissed.
+            withExtendedLifetime(delegate) {}
 
             if response == .OK {
                 handleResult(.success(panel.urls))
