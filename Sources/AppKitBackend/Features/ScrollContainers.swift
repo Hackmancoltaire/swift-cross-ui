@@ -1,7 +1,7 @@
 import AppKit
 @_spi(Backends) import SwiftCrossUI
 
-final class CustomScrollView: NSScrollView {
+final class CustomScrollView: NSAxisScrollView {
     lazy var verticalScrollingConstraint = documentView!.heightAnchor
         .constraint(greaterThanOrEqualTo: contentView.heightAnchor)
     lazy var verticalNonScrollingConstraint = documentView!.heightAnchor
@@ -57,6 +57,10 @@ extension AppKitBackend: BackendFeatures.ScrollContainers {
         hasVerticalScrollBar: Bool
     ) {
         let scrollView = scrollView as! CustomScrollView
+        // Scroll gestures along axes that can't currently be scrolled go to the
+        // enclosing scroll view instead.
+        scrollView.scrollsHorizontally = bounceHorizontally && hasHorizontalScrollBar
+        scrollView.scrollsVertically = bounceVertically && hasVerticalScrollBar
         scrollView.hasVerticalScroller = hasVerticalScrollBar
         scrollView.hasHorizontalScroller = hasHorizontalScrollBar
         scrollView.verticalScrollElasticity = bounceVertically ? .allowed : .none
