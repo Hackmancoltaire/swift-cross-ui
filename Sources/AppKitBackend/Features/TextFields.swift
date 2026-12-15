@@ -27,6 +27,13 @@ extension AppKitBackend: BackendFeatures.TextFields {
             textField.font = Self.font(for: resolvedFont)
         }
 
+        let isPlain = environment.textFieldStyle.kind == .plain
+        if textField.isBezeled == isPlain {
+            textField.isBezeled = !isPlain
+            textField.drawsBackground = !isPlain
+            textField.focusRingType = isPlain ? .none : .default
+        }
+
         textField.onEdit = { textField in
             onChange(textField.stringValue)
         }

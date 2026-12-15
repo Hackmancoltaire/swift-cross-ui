@@ -316,6 +316,11 @@ extension EnvironmentValues {
     /// The style of toggle to use.
     @Entry public var toggleStyle: ToggleStyle = .button
 
+    /// The style of text fields.
+    ///
+    /// Set by ``View/textFieldStyle(_:)``.
+    @Entry public var textFieldStyle: TextFieldStyle = .automatic
+
     /// Whether the text should be selectable.
     ///
     /// Set by ``View/textSelectionEnabled(_:)``.
