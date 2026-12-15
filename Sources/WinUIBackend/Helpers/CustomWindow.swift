@@ -12,6 +12,8 @@ public class CustomWindow: WinUI.Window {
     var child: WinUIBackend.Widget?
     var grid: WinUI.Grid
     var cachedAppWindow: WinAppSDK.AppWindow!
+    /// The handler set by `WinUIBackend.setResizeHandler(ofWindow:to:)`.
+    var resizeHandler: ((SIMD2<Int>) -> Void)?
     var isActive = false
     var currentAlert: WinUIBackend.Alert?
 

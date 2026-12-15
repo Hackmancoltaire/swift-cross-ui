@@ -133,6 +133,7 @@ extension WinUIBackend: BackendFeatures.CoreWindowing {
         ofWindow window: Window,
         to action: @escaping (SIMD2<Int>) -> Void
     ) {
+        window.resizeHandler = action
         window.sizeChanged.addHandler { _, args in
             let size = SIMD2(
                 Int(args!.size.width.rounded(.awayFromZero)),

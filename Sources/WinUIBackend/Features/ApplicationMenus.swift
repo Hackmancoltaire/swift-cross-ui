@@ -24,8 +24,17 @@ extension WinUIBackend: BackendFeatures.ApplicationMenus {
             for item in items {
                 window.menuBar.items.append(item)
             }
+            let menuBarWasVisible = window.menuBarIsVisible
             window.setMenuBarVisible(!items.isEmpty)
             window.menuBar.requestedTheme = .dark
+
+            // Showing or hiding the menu bar changes the content's available
+            // height without resizing the window, so no resize event gets
+            // triggered. Notify the resize handler so that the content gets
+            // laid out at its new size.
+            if window.menuBarIsVisible != menuBarWasVisible {
+                window.resizeHandler?(size(ofWindow: window))
+            }
         }
     }
 }
