@@ -19,14 +19,23 @@ public class Pango {
     /// than it may take up more the proposed width.
     ///
     /// Uses the `PANGO_WRAP_WORD_CHAR` text wrapping mode.
+    ///
+    /// If `isMarkup` is `true`, `text` is parsed as [Pango markup][markup].
+    ///
+    /// [markup]: https://docs.gtk.org/Pango/pango_markup.html
     public func getTextSize(
         _ text: String,
         ellipsize: EllipsizeMode,
         proposedWidth: Double? = nil,
-        proposedHeight: Double? = nil
+        proposedHeight: Double? = nil,
+        isMarkup: Bool = false
     ) -> (width: Int, height: Int) {
         let layout = pango_layout_new(pangoContext)!
-        pango_layout_set_text(layout, text, Int32(text.utf8.count))
+        if isMarkup {
+            pango_layout_set_markup(layout, text, Int32(text.utf8.count))
+        } else {
+            pango_layout_set_text(layout, text, Int32(text.utf8.count))
+        }
         pango_layout_set_wrap(layout, PANGO_WRAP_WORD_CHAR)
         pango_layout_set_ellipsize(layout, ellipsize.toGtk())
 

@@ -73,6 +73,34 @@ public final class GtkBackend {
         #endif
     }
 
+    /// Gets the numeric (CSS-style) weight to display a font weight with.
+    static func fontWeightNumber(for weight: Font.Weight) -> Int {
+        // For some reason I had to tweak these a bit to make them match
+        // up with AppKit's font weights. I didn't have to do that for
+        // Gtk3Backend (which matches SwiftUI's text layout and rendering
+        // remarkbly well).
+        switch weight {
+            case .ultraLight:
+                200
+            case .thin:
+                300
+            case .light:
+                400
+            case .regular:
+                500
+            case .medium:
+                600
+            case .semibold:
+                700
+            case .bold:
+                700
+            case .heavy:
+                800
+            case .black:
+                900
+        }
+    }
+
     static func cssProperties(
         for environment: EnvironmentValues,
         isControl: Bool = false
@@ -87,32 +115,7 @@ public final class GtkBackend {
         switch font.identifier.kind {
             case .system:
                 properties.append(.fontSize(font.pointSize))
-                // For some reason I had to tweak these a bit to make them match
-                // up with AppKit's font weights. I didn't have to do that for
-                // Gtk3Backend (which matches SwiftUI's text layout and rendering
-                // remarkbly well).
-                let weightNumber =
-                    switch font.weight {
-                        case .ultraLight:
-                            200
-                        case .thin:
-                            300
-                        case .light:
-                            400
-                        case .regular:
-                            500
-                        case .medium:
-                            600
-                        case .semibold:
-                            700
-                        case .bold:
-                            700
-                        case .heavy:
-                            800
-                        case .black:
-                            900
-                    }
-                properties.append(.fontWeight(weightNumber))
+                properties.append(.fontWeight(fontWeightNumber(for: font.weight)))
                 switch font.design {
                     case .monospaced:
                         properties.append(.fontFamily("monospace"))
