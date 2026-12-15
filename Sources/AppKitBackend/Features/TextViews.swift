@@ -37,14 +37,7 @@ extension AppKitBackend: BackendFeatures.TextViews {
     }
 
     public func createTextView() -> Widget {
-        let field = NSTextField(wrappingLabelWithString: "")
-        // Somewhat unintuitively, this changes the behaviour of the text field even
-        // though it's not editable. It prevents the text from resetting to default
-        // styles when clicked (yeah that happens...)
-        field.allowsEditingTextAttributes = true
-        field.isSelectable = false
-        field.cell?.truncatesLastVisibleLine = true
-        return field
+        NSLabelView()
     }
 
     public func updateTextView(
@@ -52,12 +45,9 @@ extension AppKitBackend: BackendFeatures.TextViews {
         content: String,
         environment: EnvironmentValues
     ) {
-        let field = textView as! NSTextField
-        field.attributedStringValue = Self.attributedString(for: content, in: environment)
-        if field.isSelectable && !environment.isTextSelectionEnabled {
-            field.abortEditing()
-        }
-        field.isSelectable = environment.isTextSelectionEnabled
+        let label = textView as! NSLabelView
+        label.attributedText = Self.attributedString(for: content, in: environment)
+        label.isSelectable = environment.isTextSelectionEnabled
     }
 
     static func attributedString(
