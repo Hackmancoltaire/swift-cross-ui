@@ -280,7 +280,12 @@ let package = Package(
         // or impossible to recreate in Swift
         .target(
             name: "GtkCHelpers",
-            dependencies: ["CGtk"]
+            dependencies: ["CGtk"],
+            linkerSettings: [
+                // Used to get window positions on X11. GTK's X11 backend already
+                // depends on libX11, but we call it directly, so link it explicitly.
+                .linkedLibrary("X11", .when(platforms: [.linux]))
+            ]
         ),
         .executableTarget(
             name: "GtkCodeGen",

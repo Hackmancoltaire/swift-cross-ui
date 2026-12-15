@@ -18,6 +18,22 @@ extern const GConnectFlags SHIM_G_CONNECT_AFTER;
 extern const GConnectFlags SHIM_G_CONNECT_SWAPPED;
 extern const GApplicationFlags SHIM_G_APPLICATION_HANDLES_OPEN;
 
+/// Gets the size (in logical pixels) of the usable area of the default display's
+/// first monitor. On X11 this is the monitor's work area (which excludes panels
+/// and docks), and elsewhere it's the monitor's full geometry. Returns FALSE if
+/// the size can't be determined.
+gboolean gtk_default_work_area(int *width, int *height);
+
+/// Like `gtk_default_work_area`, but for the monitor that `window` is on. Uses the
+/// default display's first monitor if the window hasn't been shown yet.
+gboolean gtk_window_work_area(GtkWindow *window, int *width, int *height);
+
+/// Gets whether `window` (excluding its client-side shadow) extends beyond its
+/// monitor's work area. On X11 the window's position is taken into account. On
+/// other platforms only the window's size can be compared, because the window's
+/// position isn't available.
+gboolean gtk_window_outside_work_area(GtkWindow *window);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

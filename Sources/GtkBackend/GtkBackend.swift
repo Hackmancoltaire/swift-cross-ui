@@ -34,6 +34,16 @@ public final class GtkBackend {
     /// A protection against focusing an already focused widget again, used by FocusHandling.
     var lastFocusedWidget: ObjectIdentifier?
 
+    /// The minimum sizes requested for each window, before being limited to the
+    /// screen's work area (see ``GtkBackend/setSizeLimits(ofWindow:minimum:maximum:)``).
+    var requestedMinimumWindowSizes: [ObjectIdentifier: SIMD2<Int>] = [:]
+
+    /// Whether the backend is watching the default display's monitors for changes.
+    var isWatchingMonitors = false
+
+    /// The monitors whose geometry is being watched for changes.
+    var watchedMonitors: Set<UnsafeMutableRawPointer> = []
+
     // A separate initializer to satisfy `BackendFeatures.Core`'s requirements.
     public convenience init() {
         self.init(appIdentifier: nil)
