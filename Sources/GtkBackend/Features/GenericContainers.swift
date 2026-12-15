@@ -1,9 +1,12 @@
 import CGtk
 import Gtk
+import GtkCHelpers
 @_spi(Backends) import SwiftCrossUI
 
 extension GtkBackend: BackendFeatures.GenericContainers {
     public func createContainer() -> Widget {
+        // Let clicks on a container's empty area reach the widgets beneath it.
+        gtk_fixed_make_pass_through()
         return Fixed()
     }
 

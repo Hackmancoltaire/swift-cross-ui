@@ -1,6 +1,13 @@
 import AppKit
 
 final class NSCustomHoverTarget: NSView {
+    // Hover is detected with a tracking area, so the target never needs to receive
+    // clicks itself. Returning nil lets clicks reach the views that it covers, such
+    // as a tap gesture target wrapped by the hover target.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        nil
+    }
+
     var hoverChangesHandler: ((Bool) -> Void)? {
         didSet {
             if hoverChangesHandler != nil && trackingArea == nil {

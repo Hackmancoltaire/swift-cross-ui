@@ -18,6 +18,18 @@ extern const GConnectFlags SHIM_G_CONNECT_AFTER;
 extern const GConnectFlags SHIM_G_CONNECT_SWAPPED;
 extern const GApplicationFlags SHIM_G_APPLICATION_HANDLES_OPEN;
 
+/// Makes GtkFixed (SwiftCrossUI's generic container) ignore pointer events that
+/// land on its own empty area, so that a container placed over other widgets
+/// doesn't swallow clicks meant for them. Children are picked as before, and a
+/// GtkFixed that has been marked with `gtk_mark_event_target` (because it has
+/// event controllers, e.g. for tap or hover gestures) keeps the default
+/// behaviour. Safe to call more than once.
+void gtk_fixed_make_pass_through(void);
+
+/// Marks a widget as a pointer event target (it has event controllers), so that
+/// it stays pickable after `gtk_fixed_make_pass_through`.
+void gtk_mark_event_target(GtkWidget *widget);
+
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */

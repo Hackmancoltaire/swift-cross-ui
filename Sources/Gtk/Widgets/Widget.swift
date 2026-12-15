@@ -4,6 +4,7 @@
 
 import CGtk
 import Foundation
+import GtkCHelpers
 
 open class Widget: GObject {
     public var widgetPointer: UnsafeMutablePointer<GtkWidget> {
@@ -150,6 +151,9 @@ open class Widget: GObject {
 
     public func addEventController(_ controller: EventController) {
         gtk_widget_add_controller(widgetPointer, controller.opaquePointer)
+        // Widgets with event controllers must stay pickable even when they're
+        // pass-through containers (see gtk_fixed_make_pass_through).
+        gtk_mark_event_target(widgetPointer)
         eventControllers.append(controller)
         controller.registerSignals()
     }

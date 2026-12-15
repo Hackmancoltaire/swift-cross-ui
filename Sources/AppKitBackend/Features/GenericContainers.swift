@@ -3,7 +3,7 @@ import AppKit
 
 extension AppKitBackend: BackendFeatures.GenericContainers {
     public func createContainer() -> Widget {
-        let container = NSView()
+        let container = NSPassThroughContainerView()
         container.translatesAutoresizingMaskIntoConstraints = false
         return container
     }
