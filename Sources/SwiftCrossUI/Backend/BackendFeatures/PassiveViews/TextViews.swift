@@ -76,6 +76,63 @@ extension BackendFeatures {
             content: String,
             environment: EnvironmentValues
         )
+
+        /// Creates a non-editable, wrapping text view for runs of styled text.
+        ///
+        /// Used by ``RichText``. Unlike text views created by
+        /// ``createTextView()``, rich text views don't truncate their content.
+        ///
+        /// A default implementation is provided. It creates a plain text view
+        /// with ``createTextView()``.
+        ///
+        /// - Returns: A rich text view.
+        func createRichTextView() -> Widget
+
+        /// Sets the runs of a rich text view.
+        ///
+        /// Each run should be displayed in the environment's font, made bold
+        /// and/or italic as specified by the run (see
+        /// ``RichTextRun/resolveFont(in:)``), and in the run's color (or the
+        /// environment's foreground color if the run has none). A click on a
+        /// run with a ``RichTextRun/link`` should call `onLink` with the link.
+        /// Backends are free to choose how links look, but should keep the
+        /// run's color.
+        ///
+        /// A default implementation is provided. It displays the runs' text
+        /// with ``updateTextView(_:content:environment:)``, without styles or
+        /// links.
+        ///
+        /// - Parameters:
+        ///   - textView: The rich text view.
+        ///   - runs: The runs to display, in order.
+        ///   - environment: The current environment.
+        ///   - onLink: Called with a run's link when the run is clicked.
+        func updateRichTextView(
+            _ textView: Widget,
+            runs: [RichTextRun],
+            environment: EnvironmentValues,
+            onLink: @escaping @Sendable @MainActor (Int) -> Void
+        )
+
+        /// Gets the size that the given runs would take up when displayed in a
+        /// rich text view, wrapped at the proposed width.
+        ///
+        /// A default implementation is provided. It measures the runs' text
+        /// with ``size(of:whenDisplayedIn:proposedWidth:proposedHeight:environment:)``.
+        ///
+        /// - Parameters:
+        ///   - runs: The runs to measure.
+        ///   - widget: The target widget (a rich text view).
+        ///   - proposedWidth: The width to wrap the text at. If `nil`, the
+        ///     text should only be broken at explicit line breaks.
+        ///   - environment: The current environment.
+        /// - Returns: The size of the wrapped text.
+        func size(
+            ofRichText runs: [RichTextRun],
+            whenDisplayedIn widget: Widget,
+            proposedWidth: Int?,
+            environment: EnvironmentValues
+        ) -> SIMD2<Int>
     }
 }
 
@@ -86,5 +143,39 @@ extension BackendFeatures.TextViews {
         _ textStyle: Font.TextStyle
     ) -> Font.TextStyle.Resolved {
         textStyle.resolve(for: deviceClass)
+    }
+}
+
+extension BackendFeatures.TextViews {
+    public func createRichTextView() -> Widget {
+        createTextView()
+    }
+
+    public func updateRichTextView(
+        _ textView: Widget,
+        runs: [RichTextRun],
+        environment: EnvironmentValues,
+        onLink: @escaping @Sendable @MainActor (Int) -> Void
+    ) {
+        updateTextView(
+            textView,
+            content: runs.map(\.text).joined(),
+            environment: environment
+        )
+    }
+
+    public func size(
+        ofRichText runs: [RichTextRun],
+        whenDisplayedIn widget: Widget,
+        proposedWidth: Int?,
+        environment: EnvironmentValues
+    ) -> SIMD2<Int> {
+        size(
+            of: runs.map(\.text).joined(),
+            whenDisplayedIn: widget,
+            proposedWidth: proposedWidth,
+            proposedHeight: nil,
+            environment: environment
+        )
     }
 }
