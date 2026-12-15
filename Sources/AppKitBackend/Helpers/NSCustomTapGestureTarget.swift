@@ -52,6 +52,12 @@ final class NSCustomTapGestureTarget: NSView {
         }
     }
 
+    // A click on an inactive window should trigger the gesture straight away, like it does
+    // for NSButton, rather than only bringing the window to the front.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+
     private var leftClickRecognizer: NSClickGestureRecognizer?
     private var rightClickRecognizer: NSClickGestureRecognizer?
     private var longPressRecognizer: NSPressGestureRecognizer?
