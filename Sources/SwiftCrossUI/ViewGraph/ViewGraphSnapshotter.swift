@@ -1,4 +1,5 @@
 import Foundation
+import Mutex
 
 public struct ViewGraphSnapshotter: ErasedViewGraphNodeTransformer {
     public struct NodeSnapshot: CustomDebugStringConvertible, Equatable {
@@ -99,8 +100,23 @@ public struct ViewGraphSnapshotter: ErasedViewGraphNodeTransformer {
         )
     }
 
+    /// A cache of view type names, keyed by the `ObjectIdentifier`s of view types.
+    private nonisolated static let typeNames = Mutex<[ObjectIdentifier: String]>([:])
+
+    /// Gets the name of a view type without its generic parameters.
+    ///
+    /// Names are computed once per type and cached, since describing nested
+    /// generic types is relatively expensive and this is called for every view
+    /// graph node created.
     public static nonisolated func name<V: View>(of viewType: V.Type) -> String {
-        String(String(describing: V.self).split(separator: "<")[0])
+        let key = ObjectIdentifier(V.self)
+        if let name = typeNames.withLock({ $0[key] }) {
+            return name
+        }
+
+        let name = String(String(describing: V.self).split(separator: "<")[0])
+        typeNames.withLock { $0[key] = name }
+        return name
     }
 
     /// Attempts to match a list of snapshots to a list of views. Uses assumptions about

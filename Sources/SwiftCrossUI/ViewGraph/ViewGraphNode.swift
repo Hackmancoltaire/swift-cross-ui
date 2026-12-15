@@ -109,27 +109,10 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
         )
         _widget = widget
 
-        let tag = String(String(describing: NodeView.self).split(separator: "<")[0])
-        backend.tag(widget: widget, as: tag)
+        backend.tag(widget: widget, as: ViewGraphSnapshotter.name(of: NodeView.self))
 
         // Update the view and its children when state changes (children are always updated first).
-        forEachField(of: view) { name, _, fieldValue in
-            #if DEBUG
-                if name == "state", fieldValue is ObservableObject {
-                    logger.warning(
-                        """
-                        the View.state protocol requirement has been removed in favour of \
-                        SwiftUI-style @State annotations; decorate \(NodeView.self).state \
-                        with the @State property wrapper to restore previous behaviour
-                        """
-                    )
-                }
-            #endif
-
-            guard let value = fieldValue as? any ObservableProperty else {
-                return // i.e. continue
-            }
-
+        for value in ObservablePropertyFields.properties(of: view) {
             let cancellable = value.didChange.observeAsUIUpdater(backend: backend) { [weak self] in
                 self?.bottomUpUpdate()
             }
