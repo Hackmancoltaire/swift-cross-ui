@@ -60,6 +60,65 @@ extension AppKitBackend: BackendFeatures.TextViews {
         field.isSelectable = environment.isTextSelectionEnabled
     }
 
+    public func createRichTextView() -> Widget {
+        NSRichTextView()
+    }
+
+    public func updateRichTextView(
+        _ textView: Widget,
+        runs: [RichTextRun],
+        environment: EnvironmentValues,
+        onLink: @escaping @Sendable @MainActor (Int) -> Void
+    ) {
+        let view = textView as! NSRichTextView
+        view.attributedText = Self.attributedString(for: runs, in: environment)
+        view.onLink = onLink
+    }
+
+    public func size(
+        ofRichText runs: [RichTextRun],
+        whenDisplayedIn widget: Widget,
+        proposedWidth: Int?,
+        environment: EnvironmentValues
+    ) -> SIMD2<Int> {
+        let rect = Self.attributedString(for: runs, in: environment).boundingRect(
+            with: NSSize(
+                width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
+                height: .greatestFiniteMagnitude
+            ),
+            options: [.usesLineFragmentOrigin]
+        )
+        return SIMD2(
+            Int(rect.size.width.rounded(.awayFromZero)),
+            Int(rect.size.height.rounded(.awayFromZero))
+        )
+    }
+
+    /// Creates an attributed string from runs of rich text. Each run has its
+    /// own font and color, and links are marked with
+    /// ``NSRichTextView/linkAttribute``.
+    static func attributedString(
+        for runs: [RichTextRun],
+        in environment: EnvironmentValues
+    ) -> NSAttributedString {
+        let baseAttributes = attributes(forTextIn: environment)
+        let result = NSMutableAttributedString()
+        for run in runs {
+            var attributes = baseAttributes
+            attributes[.font] = font(for: run.resolveFont(in: environment))
+            if let color = run.color {
+                attributes[.foregroundColor] = NSColor.overridingVibrancy(
+                    with: color.resolve(in: environment).nsColor
+                )
+            }
+            if let link = run.link {
+                attributes[NSRichTextView.linkAttribute] = link
+            }
+            result.append(NSAttributedString(string: run.text, attributes: attributes))
+        }
+        return result
+    }
+
     static func attributedString(
         for text: String,
         in environment: EnvironmentValues,
