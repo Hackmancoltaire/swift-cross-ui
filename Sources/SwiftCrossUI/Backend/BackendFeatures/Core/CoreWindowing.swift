@@ -92,6 +92,20 @@ extension BackendFeatures {
         ///   - newSize: The new size.
         func setSize(ofWindow window: Window, to newSize: SIMD2<Int>)
 
+        /// Gets the size that ``setSize(ofWindow:to:)`` would actually give the
+        /// window if asked for `requestedSize`.
+        ///
+        /// Backends that constrain window sizes (e.g. to keep windows within the
+        /// screen's work area) should implement this so that SwiftCrossUI can lay
+        /// the window's content out at the window's real size. The default
+        /// implementation returns `requestedSize`.
+        ///
+        /// - Parameters:
+        ///   - window: The window that would be resized.
+        ///   - requestedSize: The requested size.
+        /// - Returns: The size that the window would end up with.
+        func committedSize(ofWindow window: Window, for requestedSize: SIMD2<Int>) -> SIMD2<Int>
+
         /// Sets the minimum and maximum width and height of a window.
         ///
         /// Prevents the user from making the window any smaller or larger than the
@@ -169,5 +183,16 @@ extension BackendFeatures {
             of window: Window,
             to action: @escaping @Sendable @MainActor () -> Void
         )
+    }
+}
+
+// MARK: Default implementations
+
+extension BackendFeatures.CoreWindowing {
+    public func committedSize(
+        ofWindow window: Window,
+        for requestedSize: SIMD2<Int>
+    ) -> SIMD2<Int> {
+        requestedSize
     }
 }

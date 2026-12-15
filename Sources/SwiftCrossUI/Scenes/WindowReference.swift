@@ -259,8 +259,18 @@ final class WindowReference<SceneType: WindowingScene>: ModelObserver {
             maximum: maximumWindowSize?.vector
         )
 
+        // If the backend won't give the window the size that we're about to
+        // request, lay the content out at (and cache) the size that the window
+        // will actually get. Otherwise we'd keep laying the content out at the
+        // larger size, because nothing proposes a new window size when content
+        // that required the larger size goes away.
+        let windowSize =
+            needsWindowSizeCommit
+                ? backend.committedSize(ofWindow: window, for: proposedWindowSize)
+                : proposedWindowSize
+
         let finalContentResult = viewGraph.computeLayout(
-            proposedSize: ProposedViewSize(proposedWindowSize),
+            proposedSize: ProposedViewSize(windowSize),
             environment: environment
         )
         updateEnvironment(
@@ -273,13 +283,13 @@ final class WindowReference<SceneType: WindowingScene>: ModelObserver {
         backend.setPosition(
             ofChildAt: 0,
             in: containerWidget.into(),
-            to: (proposedWindowSize &- finalContentResult.size.vector) / 2
+            to: (windowSize &- finalContentResult.size.vector) / 2
         )
 
         if needsWindowSizeCommit {
-            backend.setSize(ofWindow: window, to: proposedWindowSize)
+            backend.setSize(ofWindow: window, to: windowSize)
         }
-        cachedWindowSize = proposedWindowSize
+        cachedWindowSize = windowSize
 
         if let backend = backend as? any BackendFeatures.WindowBehaviors {
             func setBehaviors<NewBackend: BackendFeatures.WindowBehaviors>(backend: NewBackend) {
