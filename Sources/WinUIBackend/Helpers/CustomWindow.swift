@@ -61,6 +61,9 @@ public class CustomWindow: WinUI.Window {
         grid.rowDefinitions.append(contentRowDefinition)
         grid.children.append(menuBar)
         WinUI.Grid.setRow(menuBar, 0)
+        // Content isn't clipped to its row, so make sure that content extending
+        // above its row (e.g. a full-window background) can't cover the menu bar.
+        WinUI.Canvas.setZIndex(menuBar, 1)
         self.content = grid
 
         // NB: This event fires when the window is activated _or_ deactivated.
