@@ -20,9 +20,24 @@ extension View {
 }
 
 struct OnChangeModifier<Value: Equatable, Content: View>: View {
-    // TODO: This probably doesn't have to trigger view updates. We're only
-    //   really using @State here to persist the data.
-    @State var previousValue: Value?
+    /// Storage for the most recently observed value.
+    ///
+    /// The previous value only needs to be persisted, not observed, so it's
+    /// kept in a reference type that ``State`` persists but never publishes
+    /// changes for. Storing it directly in `@State` caused every change of
+    /// the observed value to lay out the modifier's entire subtree a second
+    /// time.
+    final class Storage {
+        var previousValue: Value?
+    }
+
+    /// Wraps ``Storage`` so that ``State`` treats it as a plain value. The
+    /// wrapper itself is never reassigned.
+    struct StorageBox {
+        let storage = Storage()
+    }
+
+    @State var storageBox = StorageBox()
 
     var body: TupleView1<Content>
 
@@ -38,15 +53,14 @@ struct OnChangeModifier<Value: Equatable, Content: View>: View {
         environment: EnvironmentValues,
         backend: Backend
     ) -> ViewLayoutResult {
-        if let previousValue, value != previousValue {
+        let storage = storageBox.storage
+        if let previousValue = storage.previousValue, value != previousValue {
             action()
-        } else if initial, previousValue == nil {
+        } else if initial, storage.previousValue == nil {
             action()
         }
 
-        if previousValue != value {
-            previousValue = value
-        }
+        storage.previousValue = value
 
         return defaultComputeLayout(
             widget,
