@@ -74,7 +74,6 @@ extension WinUIBackend: BackendFeatures.TextViews {
         let block = textView as! TextBlock
         block.text = content
         block.isTextSelectionEnabled = environment.isTextSelectionEnabled
-        // TODO: Font design handling (monospace vs normal)
         environment.apply(to: block)
     }
 }

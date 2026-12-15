@@ -310,6 +310,11 @@ extension EnvironmentValues {
         let resolvedFont = resolvedFont
         control.fontSize = resolvedFont.pointSize
         control.fontWeight.weight = resolvedFont.winUIFontWeight
+        if let fontFamily = resolvedFont.winUIFontFamily {
+            control.fontFamily = fontFamily
+        } else {
+            try? control.clearValue(WinUI.Control.fontFamilyProperty)
+        }
         control.foreground = winUIForegroundBrush
         control.isEnabled = isEnabled
         if resolvedFont.isItalic {
@@ -328,6 +333,11 @@ extension EnvironmentValues {
         let resolvedFont = resolvedFont
         textBlock.fontSize = resolvedFont.pointSize
         textBlock.fontWeight.weight = resolvedFont.winUIFontWeight
+        if let fontFamily = resolvedFont.winUIFontFamily {
+            textBlock.fontFamily = fontFamily
+        } else {
+            try? textBlock.clearValue(WinUI.TextBlock.fontFamilyProperty)
+        }
         textBlock.foreground = winUIForegroundBrush
         textBlock.lineHeight = resolvedFont.lineHeight
 
@@ -338,6 +348,22 @@ extension EnvironmentValues {
 }
 
 extension Font.Resolved {
+    /// The font family used for the monospaced design.
+    @MainActor
+    private static let monospacedFontFamily = FontFamily("Consolas")
+
+    /// The font family to use for this font, or `nil` to use the default font
+    /// family.
+    @MainActor
+    var winUIFontFamily: FontFamily? {
+        switch design {
+            case .default:
+                nil
+            case .monospaced:
+                Self.monospacedFontFamily
+        }
+    }
+
     var winUIFontWeight: UInt16 {
         switch weight {
             case .ultraLight:
