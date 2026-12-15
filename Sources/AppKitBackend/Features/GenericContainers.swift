@@ -13,8 +13,15 @@ extension AppKitBackend: BackendFeatures.GenericContainers {
     }
 
     public func insert(_ child: Widget, into container: Widget, at index: Int) {
-        container.subviews.insert(child, at: index)
         child.translatesAutoresizingMaskIntoConstraints = false
+        // Add the child in place rather than assigning a modified copy of
+        // `subviews`, which makes AppKit diff the old and new arrays.
+        let subviews = container.subviews
+        if index >= subviews.count {
+            container.addSubview(child)
+        } else {
+            container.addSubview(child, positioned: .below, relativeTo: subviews[index])
+        }
     }
 
     public func swap(childAt firstIndex: Int, withChildAt secondIndex: Int, in container: NSView) {
