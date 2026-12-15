@@ -50,6 +50,10 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
     private(set) var lastProposedSize: ProposedViewSize
     /// Whether the widget has had its first update yet.
     private var hasHadFirstUpdate = false
+    /// The value of ``StateChangeTick/current`` when the view last computed its
+    /// layout (excluding cache hits). Used to skip state updates that a more
+    /// recent layout pass has already taken into account.
+    private var lastLayoutTick: UInt64 = 0
 
     /// A cancellable handle to the view's state property observations.
     private var cancellables: [Cancellable]
@@ -130,8 +134,20 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
                 return // i.e. continue
             }
 
-            let cancellable = value.didChange.observeAsUIUpdater(backend: backend) { [weak self] in
-                self?.bottomUpUpdate()
+            let lastChange = StateChangeTick()
+            let cancellable = value.didChange.observeAsUIUpdater(
+                backend: backend,
+                onObservation: { lastChange.recordChange() }
+            ) { [weak self] in
+                guard let self else { return }
+
+                // If the view has computed its layout since the change (e.g. because
+                // an ancestor got updated in the meantime), then the change has already
+                // been taken into account, and updating again would lay out the view
+                // and its subtree for nothing.
+                guard lastChange.value > self.lastLayoutTick else { return }
+
+                self.bottomUpUpdate()
             }
             cancellables.append(cancellable)
         }
@@ -223,6 +239,7 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
 
         parentEnvironment = environment
         lastProposedSize = proposedSize
+        lastLayoutTick = StateChangeTick.current
 
         let previousView: NodeView?
         if let newView {

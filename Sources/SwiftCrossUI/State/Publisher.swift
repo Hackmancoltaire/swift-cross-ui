@@ -94,14 +94,24 @@ public class Publisher {
     /// If the provided backend has the notion of a main thread, then the update
     /// handler will end up on that thread, but regardless of backend it's
     /// guaranteed that updates will always run serially.
+    ///
+    /// - Parameters:
+    ///   - backend: The backend used to run updates on the main thread.
+    ///   - onObservation: Called synchronously on the publishing thread for every
+    ///     observation, including those whose updates get merged. Always called
+    ///     before the resulting update gets scheduled.
+    ///   - action: The update handler.
     func observeAsUIUpdater<Backend: BaseAppBackend>(
         backend: Backend,
+        onObservation: (@Sendable () -> Void)? = nil,
         action: @escaping @MainActor @Sendable () -> Void
     ) -> Cancellable {
         let semaphore = self.semaphore
         let serialUpdateHandlingQueue = self.serialUpdateHandlingQueue
         let updateStatistics = self.updateStatistics
         return observe {
+            onObservation?()
+
             // Only allow one update to wait at a time.
             guard semaphore.wait(timeout: .now()) == .success else {
                 // It's a bit of a hack but we just reuse the serial update handling queue
