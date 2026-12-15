@@ -29,6 +29,11 @@ extension GtkBackend: BackendFeatures.CoreWindowing {
 
         window.setChild(Gtk.Box())
 
+        // Use a client-side title bar so that it follows the app's color scheme
+        // (see `updateWindow`). Server-side title bars (such as GNOME's) follow
+        // the desktop's color scheme instead.
+        gtk_window_set_titlebar(window.widgetPointer.cast(), gtk_header_bar_new())
+
         window.notifyIsActive = { _ in
             self.rootEnvironmentChangeHandler?()
         }
@@ -38,6 +43,17 @@ extension GtkBackend: BackendFeatures.CoreWindowing {
 
     public func updateWindow(_ window: Window, environment: EnvironmentValues) {
         // TODO(stackotter): Support preferredColorScheme
+
+        // Choose the theme variant matching the window's color scheme, so that the
+        // window's decorations (e.g. its title bar) match its content. GTK only
+        // supports choosing the theme variant for the whole app, so the most
+        // recently updated window wins.
+        let prefersDarkTheme = environment.colorScheme == .dark
+        if let settings = Gtk.Settings.default,
+           settings.applicationPreferDarkTheme != prefersDarkTheme
+        {
+            settings.applicationPreferDarkTheme = prefersDarkTheme
+        }
     }
 
     public func setTitle(ofWindow window: Window, to title: String) {
@@ -64,7 +80,7 @@ extension GtkBackend: BackendFeatures.CoreWindowing {
         let child = window.getChild() as! CustomRootWidget
         window.size = Size(
             width: newSize.x,
-            height: newSize.y + menubarHeight(ofWindow: window)
+            height: newSize.y + menubarHeight(ofWindow: window) + titlebarHeight(ofWindow: window)
         )
         child.preemptAllocatedSize(allocatedWidth: newSize.x, allocatedHeight: newSize.y)
     }
@@ -123,6 +139,18 @@ extension GtkBackend: BackendFeatures.CoreWindowing {
         let container = CustomRootWidget()
         container.setChild(to: widget)
         return container
+    }
+
+    /// Returns the height of the window's client-side title bar, or 0 if it
+    /// doesn't have one. The window's size includes its client-side title bar.
+    func titlebarHeight(ofWindow window: Window) -> Int {
+        guard let titlebar = gtk_window_get_titlebar(window.widgetPointer.cast()) else {
+            return 0
+        }
+        var minimum: gint = 0
+        var natural: gint = 0
+        gtk_widget_measure(titlebar, GTK_ORIENTATION_VERTICAL, -1, &minimum, &natural, nil, nil)
+        return Int(natural)
     }
 
     func menubarHeight(ofWindow window: Window) -> Int {
