@@ -44,5 +44,11 @@ extension GtkBackend: BackendFeatures.Images {
         )
         let texture = gdk_texture_new_for_pixbuf(pixbuf)!
         imageView.setPaintable(texture)
+
+        // The picture holds its own reference to the texture, and the texture
+        // holds a reference to the pixbuf, so we can release ours. Otherwise
+        // every image update would leak its pixel data.
+        g_object_unref(UnsafeMutableRawPointer(texture))
+        g_object_unref(UnsafeMutableRawPointer(pixbuf))
     }
 }

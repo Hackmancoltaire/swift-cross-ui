@@ -65,6 +65,8 @@ public struct Pixbuf {
             scale,
             gtk_widget_get_window(widget.widgetPointer)
         )!
+        // The surface has its own copy of the pixel data.
+        g_object_unref(UnsafeMutableRawPointer(scaledPixbuf.pointer))
         return CairoSurface(pointer: surface)
     }
 }

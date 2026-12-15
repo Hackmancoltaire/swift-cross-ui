@@ -42,5 +42,12 @@ extension Gtk3Backend: BackendFeatures.Images {
 
         imageView.setCairoSurface(surface)
         imageView.show()
+
+        // The image holds its own reference to the surface, and the surface
+        // has its own copy of the pixel data, so we can release the pixbuf and
+        // our reference to the surface. Otherwise every image update would leak
+        // its pixel data.
+        cairo_surface_destroy(surface.pointer)
+        g_object_unref(UnsafeMutableRawPointer(pixbuf.pointer))
     }
 }
