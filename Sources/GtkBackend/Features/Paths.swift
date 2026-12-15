@@ -172,7 +172,12 @@ extension GtkBackend: BackendFeatures.Paths {
                         rect.size.y
                     )
                 case .circle(let center, let radius):
+                    // Start a new subpath so that the circle isn't joined to
+                    // the current point by a line, and close it so that it
+                    // forms its own closed shape.
+                    cairo_new_sub_path(cairo)
                     cairo_arc(cairo, center.x, center.y, radius, 0, 2 * .pi)
+                    cairo_close_path(cairo)
                 case .arc(
                     let center,
                     let radius,
