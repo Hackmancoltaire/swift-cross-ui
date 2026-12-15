@@ -9,14 +9,11 @@ extension AppKitBackend: BackendFeatures.TextViews {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        let proposedSize = NSSize(
-            width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
-            height: proposedHeight.map(Double.init) ?? .greatestFiniteMagnitude
-        )
-        let rect = NSString(string: text).boundingRect(
-            with: proposedSize,
-            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-            attributes: Self.attributes(forTextIn: environment)
+        let rect = Self.boundingRect(
+            of: text,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            environment: environment
         )
 
         var height = rect.size.height
@@ -36,8 +33,66 @@ extension AppKitBackend: BackendFeatures.TextViews {
         )
     }
 
+    /// A key for ``textMeasurements``. Contains every input that affects the
+    /// result of ``boundingRect(of:proposedWidth:proposedHeight:environment:)``.
+    private struct TextMeasurementKey: Hashable {
+        var text: String
+        var proposedWidth: Int?
+        var proposedHeight: Int?
+        var font: Font.Resolved
+        var alignment: HorizontalAlignment
+    }
+
+    /// The maximum number of text measurements to cache before clearing the
+    /// cache.
+    private static let maximumCachedTextMeasurements = 20_000
+
+    /// Cached text measurements.
+    private static var textMeasurements: [TextMeasurementKey: NSRect] = [:]
+
+    /// Measures the bounding rect of the given text when laid out within the
+    /// proposed size.
+    ///
+    /// A single layout pass often measures the same text multiple times with
+    /// different proposals, and every view update lays the text out again, so
+    /// measurements are cached. The cache gets cleared once it contains
+    /// ``maximumCachedTextMeasurements`` entries to bound its memory usage.
+    private static func boundingRect(
+        of text: String,
+        proposedWidth: Int?,
+        proposedHeight: Int?,
+        environment: EnvironmentValues
+    ) -> NSRect {
+        let key = TextMeasurementKey(
+            text: text,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            font: environment.resolvedFont,
+            alignment: environment.multilineTextAlignment
+        )
+        if let rect = textMeasurements[key] {
+            return rect
+        }
+
+        let proposedSize = NSSize(
+            width: proposedWidth.map(Double.init) ?? .greatestFiniteMagnitude,
+            height: proposedHeight.map(Double.init) ?? .greatestFiniteMagnitude
+        )
+        let rect = NSString(string: text).boundingRect(
+            with: proposedSize,
+            options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
+            attributes: attributes(forTextIn: environment)
+        )
+
+        if textMeasurements.count >= maximumCachedTextMeasurements {
+            textMeasurements.removeAll(keepingCapacity: true)
+        }
+        textMeasurements[key] = rect
+        return rect
+    }
+
     public func createTextView() -> Widget {
-        let field = NSTextField(wrappingLabelWithString: "")
+        let field = NSLabelTextField(wrappingLabelWithString: "")
         // Somewhat unintuitively, this changes the behaviour of the text field even
         // though it's not editable. It prevents the text from resetting to default
         // styles when clicked (yeah that happens...)
@@ -100,8 +155,8 @@ extension AppKitBackend: BackendFeatures.TextViews {
         {
             foregroundColor = NSColor.textColor
         } else {
-            foregroundColor = NSColor.overridingVibrancy(
-                with: environment.suggestedForegroundColor.resolve(in: environment).nsColor
+            foregroundColor = vibrancyOverridingColor(
+                for: environment.suggestedForegroundColor.resolve(in: environment)
             )
         }
 
@@ -110,6 +165,33 @@ extension AppKitBackend: BackendFeatures.TextViews {
             .font: font(for: resolvedFont),
             .paragraphStyle: paragraphStyle,
         ]
+    }
+
+    /// The maximum number of colors to cache in ``textColors`` before clearing
+    /// the cache.
+    private static let maximumCachedTextColors = 1_000
+
+    /// Cached text colors, keyed by the color they display.
+    private static var textColors: [Color.Resolved: NSColor] = [:]
+
+    /// Gets a color that displays `color` without vibrancy changes.
+    ///
+    /// ``NSColor/overridingVibrancy(with:)`` creates a new dynamic color each
+    /// time, and dynamic colors only compare equal to themselves. Creating a
+    /// new color for each attributed string made otherwise identical strings
+    /// unequal, which defeated AppKit's internal text measurement cache, so
+    /// colors are reused instead.
+    private static func vibrancyOverridingColor(for color: Color.Resolved) -> NSColor {
+        if let nsColor = textColors[color] {
+            return nsColor
+        }
+
+        let nsColor = NSColor.overridingVibrancy(with: color.nsColor)
+        if textColors.count >= maximumCachedTextColors {
+            textColors.removeAll(keepingCapacity: true)
+        }
+        textColors[color] = nsColor
+        return nsColor
     }
 
     static func font(for font: Font.Resolved) -> NSFont {

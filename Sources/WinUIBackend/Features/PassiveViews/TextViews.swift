@@ -11,14 +11,11 @@ extension WinUIBackend: BackendFeatures.TextViews {
         proposedHeight: Int?,
         environment: EnvironmentValues
     ) -> SIMD2<Int> {
-        // Update the text view's environment and measure its desired line height
-        updateTextView(measurementTextBlock, content: text, environment: environment)
-
-        // Measure the text's size
-        var size = Self.measure(
-            measurementTextBlock,
+        var size = measureText(
+            text,
             proposedWidth: proposedWidth,
-            proposedHeight: proposedHeight
+            proposedHeight: proposedHeight,
+            environment: environment
         )
 
         var usedHeight = size.y
@@ -37,6 +34,64 @@ extension WinUIBackend: BackendFeatures.TextViews {
         // Make sure the text doesn't get shorter than a single line of text even if
         // it's empty.
         size.y = max(usedHeight, Int(lineHeight))
+        return size
+    }
+
+    /// A key for ``textMeasurements``. Contains every input that affects the
+    /// result of ``measureText(_:proposedWidth:proposedHeight:environment:)``.
+    private struct TextMeasurementKey: Hashable {
+        var text: String
+        var proposedWidth: Int?
+        var proposedHeight: Int?
+        var font: SwiftCrossUI.Font.Resolved
+        var alignment: SwiftCrossUI.HorizontalAlignment
+    }
+
+    /// The maximum number of text measurements to cache before clearing the
+    /// cache.
+    private static let maximumCachedTextMeasurements = 20_000
+
+    /// Cached text measurements.
+    private static var textMeasurements: [TextMeasurementKey: SIMD2<Int>] = [:]
+
+    /// Measures the given text using ``measurementTextBlock``.
+    ///
+    /// Each measurement takes several WinRT calls, a single layout pass often
+    /// measures the same text multiple times with different proposals, and
+    /// every view update lays the text out again, so measurements are cached.
+    /// The cache gets cleared once it contains ``maximumCachedTextMeasurements``
+    /// entries to bound its memory usage.
+    private func measureText(
+        _ text: String,
+        proposedWidth: Int?,
+        proposedHeight: Int?,
+        environment: EnvironmentValues
+    ) -> SIMD2<Int> {
+        let key = TextMeasurementKey(
+            text: text,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight,
+            font: environment.resolvedFont,
+            alignment: environment.multilineTextAlignment
+        )
+        if let size = Self.textMeasurements[key] {
+            return size
+        }
+
+        // Update the text view's environment and measure its desired line height
+        updateTextView(measurementTextBlock, content: text, environment: environment)
+
+        // Measure the text's size
+        let size = Self.measure(
+            measurementTextBlock,
+            proposedWidth: proposedWidth,
+            proposedHeight: proposedHeight
+        )
+
+        if Self.textMeasurements.count >= Self.maximumCachedTextMeasurements {
+            Self.textMeasurements.removeAll(keepingCapacity: true)
+        }
+        Self.textMeasurements[key] = size
         return size
     }
 
