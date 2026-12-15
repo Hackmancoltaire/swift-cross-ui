@@ -251,6 +251,16 @@ extension EnvironmentValues {
     /// Whether to use the ZStack StackLayout variants.
     @Entry public var usesZStackLayout: Bool = false
 
+    /// The spacing between lines of the current ``Flow``, or `nil` when not
+    /// inside a flow.
+    ///
+    /// When set, stack layouts wrap their children into lines instead of
+    /// laying them out along a single axis. Inherited by ``ForEach`` and
+    /// ``Group`` so that they can be used inside a ``Flow`` without affecting
+    /// layout. ``HStack``, ``VStack`` and ``ZStack`` reset it to `nil` for
+    /// their children.
+    @Entry public var flowLineSpacing: Int? = nil
+
     /// The alignment of content inside a ``ZStack``.
     /// Only gets used when ``usesZStackLayout`` is `true`.
     @Entry public var zStackContentAlignment: Alignment = .center

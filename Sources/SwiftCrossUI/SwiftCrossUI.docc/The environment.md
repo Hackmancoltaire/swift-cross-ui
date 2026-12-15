@@ -13,6 +13,7 @@
 - ``Orientation``
 - ``EnvironmentValues/layoutAlignment``
 - ``StackAlignment``
+- ``EnvironmentValues/flowLineSpacing``
 
 ### Actions
 

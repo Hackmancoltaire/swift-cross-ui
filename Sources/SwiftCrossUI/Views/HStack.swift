@@ -58,7 +58,8 @@ public struct HStack<Content: View>: View {
                 .with(\.layoutOrientation, .horizontal)
                 .with(\.layoutAlignment, alignment.asStackAlignment)
                 .with(\.layoutSpacing, spacing)
-                .with(\.usesZStackLayout, false),
+                .with(\.usesZStackLayout, false)
+                .with(\.flowLineSpacing, nil),
             backend: backend
         )
         (children as? TupleViewChildren)?.stackLayoutCache = cache
@@ -82,7 +83,8 @@ public struct HStack<Content: View>: View {
                 .with(\.layoutOrientation, .horizontal)
                 .with(\.layoutAlignment, alignment.asStackAlignment)
                 .with(\.layoutSpacing, spacing)
-                .with(\.usesZStackLayout, false),
+                .with(\.usesZStackLayout, false)
+                .with(\.flowLineSpacing, nil),
             backend: backend
         )
         (children as? TupleViewChildren)?.stackLayoutCache = cache

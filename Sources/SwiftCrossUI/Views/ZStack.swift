@@ -61,6 +61,7 @@ public struct ZStack<Content: View>: View {
             proposedSize: proposedSize,
             environment: environment
                 .with(\.usesZStackLayout, true)
+                .with(\.flowLineSpacing, nil)
                 .with(\.zStackContentAlignment, alignment)
                 .with(\.layoutOrientation, .vertical),
             backend: backend
@@ -84,6 +85,7 @@ public struct ZStack<Content: View>: View {
             layout: layout,
             environment: environment
                 .with(\.usesZStackLayout, true)
+                .with(\.flowLineSpacing, nil)
                 .with(\.zStackContentAlignment, alignment)
                 .with(\.layoutOrientation, .vertical),
             backend: backend

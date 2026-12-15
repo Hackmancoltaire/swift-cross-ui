@@ -122,6 +122,10 @@ let package = Package(
             dependencies: exampleDependencies
         ),
         .executableTarget(
+            name: "FlowExample",
+            dependencies: exampleDependencies
+        ),
+        .executableTarget(
             name: "TapGesturesExample",
             dependencies: exampleDependencies
         ),

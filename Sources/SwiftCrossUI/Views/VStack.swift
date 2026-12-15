@@ -81,7 +81,8 @@ public struct VStack<Content: View>: View {
                 .with(\.layoutOrientation, .vertical)
                 .with(\.layoutAlignment, alignment.asStackAlignment)
                 .with(\.layoutSpacing, spacing)
-                .with(\.usesZStackLayout, false),
+                .with(\.usesZStackLayout, false)
+                .with(\.flowLineSpacing, nil),
             backend: backend
         )
         (children as? TupleViewChildren)?.stackLayoutCache = cache
@@ -105,7 +106,8 @@ public struct VStack<Content: View>: View {
                 .with(\.layoutOrientation, .vertical)
                 .with(\.layoutAlignment, alignment.asStackAlignment)
                 .with(\.layoutSpacing, spacing)
-                .with(\.usesZStackLayout, false),
+                .with(\.usesZStackLayout, false)
+                .with(\.flowLineSpacing, nil),
             backend: backend
         )
         (children as? TupleViewChildren)?.stackLayoutCache = cache

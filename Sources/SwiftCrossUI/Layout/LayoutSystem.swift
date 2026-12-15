@@ -116,6 +116,14 @@ public enum LayoutSystem {
         backend: Backend,
         inheritStackLayoutParticipation: Bool = false
     ) -> ViewLayoutResult {
+        if environment.flowLineSpacing != nil {
+            return computeFlowLayout(
+                children: children,
+                proposedSize: proposedSize,
+                environment: environment
+            )
+        }
+
         guard !environment.usesZStackLayout else {
             return computeZStackLayout(
                 container: container,
@@ -341,6 +349,17 @@ public enum LayoutSystem {
         environment: EnvironmentValues,
         backend: Backend
     ) {
+        if environment.flowLineSpacing != nil {
+            commitFlowLayout(
+                container: container,
+                children: children,
+                layout: layout,
+                environment: environment,
+                backend: backend
+            )
+            return
+        }
+
         guard !environment.usesZStackLayout else {
             commitZStackLayout(
                 container: container,
