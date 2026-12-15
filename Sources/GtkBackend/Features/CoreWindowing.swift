@@ -129,13 +129,36 @@ extension GtkBackend: BackendFeatures.CoreWindowing {
         #if os(macOS)
             return 0
         #else
-            if window.showMenuBar {
-                // TODO: Don't hardcode this (if possible), because some Gtk
-                //   themes may affect the height of the menu bar.
-                25
-            } else {
-                0
+            guard window.showMenuBar else {
+                return 0
             }
+
+            // GtkApplicationWindow adds its menu bar (a GtkPopoverMenuBar, with the
+            // CSS name 'menubar') as a direct child of the window. Its height depends
+            // on the theme, so measure it rather than assuming a fixed height.
+            var child = gtk_widget_get_first_child(window.widgetPointer)
+            while let widget = child {
+                if let cssName = gtk_widget_get_css_name(widget),
+                   String(cString: cssName) == "menubar"
+                {
+                    var minimum: gint = 0
+                    var natural: gint = 0
+                    gtk_widget_measure(
+                        widget,
+                        GTK_ORIENTATION_VERTICAL,
+                        -1,
+                        &minimum,
+                        &natural,
+                        nil,
+                        nil
+                    )
+                    return Int(natural)
+                }
+                child = gtk_widget_get_next_sibling(widget)
+            }
+
+            // The menu bar hasn't been created yet, so fall back to an estimate.
+            return 25
         #endif
     }
 }
