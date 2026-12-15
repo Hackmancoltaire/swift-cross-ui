@@ -15,6 +15,10 @@ extension WinUIBackend: BackendFeatures.Sliders {
             )
         }
         slider.stepFrequency = 0.01
+        // WinUI shows the slider's raw value in a tooltip above the thumb while
+        // dragging. The other backends don't display the value, and SwiftCrossUI
+        // has no API to format or hide it, so disable it for consistency.
+        slider.isThumbToolTipEnabled = false
         return slider
     }
 
