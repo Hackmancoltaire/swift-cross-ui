@@ -7,6 +7,12 @@ extension GtkBackend: BackendFeatures.ApplicationMenus {
         _ submenus: [ResolvedMenu.Submenu],
         environment: EnvironmentValues
     ) {
+        // Remove the previous menu's shortcuts; rendering the new menu sets its own.
+        for action in applicationMenuAcceleratorActions {
+            gtkApp.setAccelerators([], forAction: action)
+        }
+        applicationMenuAcceleratorActions = []
+
         let model = renderMenuBar(submenus, environment: environment)
         gtkApp.menuBarModel = model
 
@@ -80,6 +86,21 @@ extension GtkBackend: BackendFeatures.ApplicationMenus {
                         )
                     case .modifiedEnvironment(let item, let modification):
                         render(item: item, environment: modification(environment))
+                    case .shortcut(let item, let shortcut):
+                        render(item: item, environment: environment)
+
+                        // Accelerators are only supported for application menu actions,
+                        // which GtkApplicationWindow activates regardless of focus. Popover
+                        // menus' actions live in their own action groups.
+                        if actionNamespace == "app" {
+                            let detailedActionName = "\(actionNamespace).\(actionName)"
+                            let modifiers = shortcut.shift ? "<Control><Shift>" : "<Control>"
+                            gtkApp.setAccelerators(
+                                ["\(modifiers)\(shortcut.key)"],
+                                forAction: detailedActionName
+                            )
+                            applicationMenuAcceleratorActions.append(detailedActionName)
+                        }
                 }
             }
         }

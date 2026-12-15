@@ -296,7 +296,9 @@ struct WindowingApp: App {
         .commands {
             CommandMenu("Demo menu") {
                 Button("Menu item") {}
+                    .keyboardShortcut(KeyboardShortcut("k", shift: true))
                 Toggle("Toggle", isOn: $toggle)
+                    .keyboardShortcut(KeyboardShortcut("t", shift: true))
 
                 Divider()
 

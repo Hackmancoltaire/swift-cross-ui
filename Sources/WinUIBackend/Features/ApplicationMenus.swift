@@ -6,12 +6,13 @@ extension WinUIBackend: BackendFeatures.ApplicationMenus {
         _ submenus: [ResolvedMenu.Submenu],
         environment: EnvironmentValues
     ) {
+        var shortcuts: [CustomWindow.MenuShortcut]? = []
         let items = submenus.map { submenu in
             let item = MenuBarItem()
             item.title = submenu.label
             for subitem in submenu.content.items {
                 item.items.append(
-                    renderMenuItem(subitem, environment: environment)
+                    renderMenuItem(subitem, environment: environment, shortcuts: &shortcuts)
                 )
             }
             return item
@@ -24,6 +25,7 @@ extension WinUIBackend: BackendFeatures.ApplicationMenus {
             }
             window.setMenuBarVisible(!items.isEmpty)
             window.menuBar.requestedTheme = .dark
+            window.menuShortcuts = shortcuts ?? []
         }
     }
 }

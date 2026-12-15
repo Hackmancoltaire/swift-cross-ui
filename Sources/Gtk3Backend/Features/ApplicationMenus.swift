@@ -80,6 +80,9 @@ extension Gtk3Backend: BackendFeatures.ApplicationMenus {
                         )
                     case .modifiedEnvironment(let item, let modification):
                         render(item: item, environment: modification(environment))
+                    case .shortcut(let item, _):
+                        // TODO: Support keyboard shortcuts
+                        render(item: item, environment: environment)
                 }
             }
         }

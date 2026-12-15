@@ -27,6 +27,11 @@ public final class GtkBackend {
 
     var rootEnvironmentChangeHandler: (() -> Void)?
 
+    /// The detailed names of the application menu actions that currently have
+    /// keyboard accelerators, so that they can be removed when the application
+    /// menu gets replaced.
+    var applicationMenuAcceleratorActions: [String] = []
+
     var measurementCustomLabel: CustomLabel!
 
     var borderedButtonPadding: SIMD2<Int>?

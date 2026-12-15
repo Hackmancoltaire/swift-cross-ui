@@ -49,6 +49,8 @@ public struct Menu {
                 .submenu(submenu.resolve())
             case .modifiedEnvironment(let item, let modification):
                 .modifiedEnvironment(resolve(item: item()), modification())
+            case .shortcut(let item, let shortcut):
+                .shortcut(resolve(item: item), shortcut)
         }
     }
 

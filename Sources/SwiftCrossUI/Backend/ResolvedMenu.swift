@@ -47,6 +47,16 @@ public struct ResolvedMenu {
             _ item: Item,
             _ modification: (EnvironmentValues) -> EnvironmentValues
         )
+        /// A wrapper for a menu item (usually a button or toggle) that has a
+        /// keyboard shortcut.
+        ///
+        /// Backends that don't support keyboard shortcuts should render `item`
+        /// as if it weren't wrapped.
+        ///
+        /// - Parameters:
+        ///   - item: The item that the shortcut activates.
+        ///   - shortcut: The keyboard shortcut.
+        indirect case shortcut(_ item: Item, _ shortcut: KeyboardShortcut)
     }
 
     /// A named submenu.

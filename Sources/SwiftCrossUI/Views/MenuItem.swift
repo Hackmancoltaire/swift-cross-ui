@@ -20,4 +20,8 @@ public enum MenuItem {
         @MainActor () -> MenuItem,
         @MainActor () -> (EnvironmentValues) -> EnvironmentValues
     )
+    /// A menu item with a keyboard shortcut.
+    ///
+    /// See ``View/keyboardShortcut(_:)``.
+    indirect case shortcut(MenuItem, KeyboardShortcut)
 }

@@ -61,6 +61,14 @@ extension AppKitBackend: BackendFeatures.ApplicationMenus {
                     item,
                     environment: modification(environment)
                 )
+            case .shortcut(let item, let shortcut):
+                // Key equivalents get matched by the menu before key events reach
+                // the first responder, so the shortcut works regardless of focus.
+                let renderedItem = renderMenuItem(item, environment: environment)
+                renderedItem.keyEquivalent = String(shortcut.key)
+                renderedItem.keyEquivalentModifierMask =
+                    shortcut.shift ? [.command, .shift] : .command
+                return renderedItem
         }
     }
 

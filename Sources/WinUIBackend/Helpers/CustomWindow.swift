@@ -17,6 +17,28 @@ public class CustomWindow: WinUI.Window {
 
     private(set) var menuBarIsVisible = false
 
+    /// A keyboard shortcut of an application menu item.
+    struct MenuShortcut {
+        /// The virtual key code of the shortcut's key.
+        var virtualKey: Int32
+        /// Whether the shortcut requires Shift (in addition to Control).
+        var shift: Bool
+        /// The action to perform when the shortcut is pressed.
+        var action: @MainActor () -> Void
+    }
+
+    /// The keyboard shortcuts of the application menu's items.
+    ///
+    /// These are matched against key presses anywhere in the window. We don't
+    /// use `KeyboardAccelerator`s because a menu flyout item's accelerators only
+    /// work once its menu has been opened (the item isn't in the visual tree
+    /// before then), and only while focus is within the window's content.
+    var menuShortcuts: [MenuShortcut] = []
+
+    /// The virtual key code of the shortcut that was last activated, until the
+    /// key gets released. Prevents a held key from repeatedly activating it.
+    private var heldShortcutKey: Int32?
+
     /// The amount of height to subtract off the window height to obtain the
     /// window's available content height.
     var contentHeightAdjustment: Int {
@@ -63,6 +85,17 @@ public class CustomWindow: WinUI.Window {
         WinUI.Grid.setRow(menuBar, 0)
         self.content = grid
 
+        grid.previewKeyDown.addHandler { [weak self] _, args in
+            guard let self, let args else { return }
+            self.handleMenuShortcutKeyDown(args)
+        }
+        grid.previewKeyUp.addHandler { [weak self] _, args in
+            guard let self, let args else { return }
+            if Int32(args.key.rawValue) == self.heldShortcutKey {
+                self.heldShortcutKey = nil
+            }
+        }
+
         // NB: This event fires when the window is activated _or_ deactivated.
         self.activated.addHandler { [weak self] _, args in
             switch args?.windowActivationState {
@@ -94,6 +127,36 @@ public class CustomWindow: WinUI.Window {
             gridUnitType: .pixel
         )
         menuBarIsVisible = visible
+    }
+
+    /// Activates the application menu shortcut matching a key press, if any.
+    private func handleMenuShortcutKeyDown(_ args: KeyRoutedEventArgs) {
+        // Shortcuts are Control (+ Shift) + key; ignore presses involving Alt.
+        guard GetKeyState(VK_CONTROL) < 0, GetKeyState(VK_MENU) >= 0 else {
+            return
+        }
+
+        let key = Int32(args.key.rawValue)
+        let isShiftPressed = GetKeyState(VK_SHIFT) < 0
+        guard
+            let shortcut = menuShortcuts.first(where: {
+                $0.virtualKey == key && $0.shift == isShiftPressed
+            })
+        else {
+            return
+        }
+
+        args.handled = true
+        // Ignore auto-repeated key presses.
+        guard heldShortcutKey != key else {
+            return
+        }
+        heldShortcutKey = key
+
+        // XAML events are delivered on the UI thread.
+        MainActor.assumeIsolated {
+            shortcut.action()
+        }
     }
 
     public func setChild(_ child: WinUIBackend.Widget) {

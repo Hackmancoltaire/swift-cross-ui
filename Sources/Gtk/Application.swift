@@ -33,6 +33,32 @@ public class Application: GObject, GActionMap {
 
     @GObjectProperty(named: "register-session") public var registerSession: Bool
 
+    /// Sets the keyboard accelerators that activate the given action.
+    ///
+    /// - Parameters:
+    ///   - accelerators: Accelerators in the format accepted by
+    ///     `gtk_accelerator_parse`, e.g. `<Control>q`. An empty array removes
+    ///     all of the action's accelerators.
+    ///   - detailedActionName: The detailed name of the action, e.g. `app.quit`.
+    public func setAccelerators(_ accelerators: [String], forAction detailedActionName: String) {
+        let cStrings = accelerators.map { UnsafePointer(strdup($0)!) }
+        defer {
+            for cString in cStrings {
+                free(UnsafeMutablePointer(mutating: cString))
+            }
+        }
+
+        // The list must be NULL-terminated.
+        var list: [UnsafePointer<CChar>?] = cStrings + [nil]
+        list.withUnsafeMutableBufferPointer { buffer in
+            gtk_application_set_accels_for_action(
+                applicationPointer,
+                detailedActionName,
+                buffer.baseAddress
+            )
+        }
+    }
+
     public init(applicationId: String, flags: GApplicationFlags = .init(rawValue: 0)) {
         super.init(
             gtk_application_new(applicationId, flags)

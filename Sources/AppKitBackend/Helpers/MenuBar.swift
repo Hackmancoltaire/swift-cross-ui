@@ -189,6 +189,21 @@ enum MenuBar {
             }
         }
 
+        // AppKit automatically gives Minimize the Command+M shortcut, which would
+        // shadow an app-defined menu item with the same shortcut. In that case,
+        // the app's item takes precedence and Minimize gets no shortcut.
+        let appMenuItems =
+            [fileMenu, editMenu, viewMenu, windowMenu, helpMenu].flatMap(\.items)
+                + uniqueMenus.compactMap(\.submenu).flatMap(\.items)
+        if containsCommandM(appMenuItems),
+           let minimizeItem = windowMenu.items.first(where: {
+               $0.action == #selector(NSWindow.performMiniaturize(_:))
+           })
+        {
+            minimizeItem.keyEquivalent = ""
+            minimizeItem.keyEquivalentModifierMask = []
+        }
+
         let menuBar = NSMenu()
         for menu in [appMenu, fileMenu, editMenu, viewMenu] {
             let menuItem = NSMenuItem()
@@ -206,6 +221,15 @@ enum MenuBar {
         NSApplication.shared.windowsMenu = windowMenu
         NSApplication.shared.helpMenu = helpMenu
         NSApplication.shared.mainMenu = menuBar
+    }
+
+    /// Returns whether any of the given menu items (or the items of their
+    /// submenus) have the key equivalent Command+M.
+    private static func containsCommandM(_ items: [NSMenuItem]) -> Bool {
+        items.contains { item in
+            (item.keyEquivalent == "m" && item.keyEquivalentModifierMask == .command)
+                || containsCommandM(item.submenu?.items ?? [])
+        }
     }
 }
 

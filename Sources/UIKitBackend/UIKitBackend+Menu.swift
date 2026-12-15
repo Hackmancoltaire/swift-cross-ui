@@ -43,6 +43,9 @@ extension UIKitBackend {
                     item,
                     environment: modification(environment)
                 )
+            case .shortcut(let item, _):
+                // TODO: Support keyboard shortcuts (UIKeyCommand)
+                renderMenuItem(item, environment: environment)
         }
     }
 

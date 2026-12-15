@@ -154,6 +154,14 @@ extension AndroidBackend: BackendFeatures.AttachedMenus {
                         environment: modification(environment),
                         groupId: &groupId
                     )
+                case .shortcut(let innerItem, _):
+                    addMenuItem(
+                        innerItem,
+                        to: menu,
+                        index: index,
+                        environment: environment,
+                        groupId: &groupId
+                    )
             }
         }
 
