@@ -7,7 +7,9 @@ extension GtkBackend: BackendFeatures.TapGestures {
         var gtkGesture: GestureSingle
         switch gesture.kind {
             case .primary:
-                gtkGesture = GestureClick()
+                let gestureClick = PressReportingGestureClick()
+                gestureClick.observePressEnd(of: child)
+                gtkGesture = gestureClick
             case .secondary:
                 gtkGesture = GestureClick()
                 gtk_gesture_single_set_button(gtkGesture.opaquePointer, guint(GDK_BUTTON_SECONDARY))
@@ -31,7 +33,10 @@ extension GtkBackend: BackendFeatures.TapGestures {
                         $0 is GestureClick
                             && gtk_gesture_single_get_button($0.opaquePointer) == GDK_BUTTON_PRIMARY
                     } as! GestureClick
-                gesture.pressed = { _, nPress, _, _ in
+                gesture.pressed = { gesture, nPress, _, _ in
+                    // Report the press before running the action, since the
+                    // action may remove the widget.
+                    (gesture as? PressReportingGestureClick)?.setPressed(true)
                     guard environment.isEnabled, nPress == 1 else {
                         return
                     }
@@ -61,5 +66,23 @@ extension GtkBackend: BackendFeatures.TapGestures {
                     action()
                 }
         }
+    }
+
+    public func updateTapGesturePressHandler(
+        _ tapGestureTarget: Widget,
+        handler: ((Bool) -> Void)?
+    ) {
+        let gesture = tapGestureTarget.eventControllers.lazy
+            .compactMap { $0 as? PressReportingGestureClick }
+            .first
+        guard let gesture else {
+            return
+        }
+
+        if handler == nil {
+            // End any press in progress, reporting it to the previous handler.
+            gesture.setPressed(false)
+        }
+        gesture.pressHandler = handler
     }
 }

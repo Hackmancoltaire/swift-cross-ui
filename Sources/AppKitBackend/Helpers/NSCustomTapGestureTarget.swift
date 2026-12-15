@@ -4,13 +4,22 @@ final class NSCustomTapGestureTarget: NSView {
     var leftClickHandler: (() -> Void)? {
         didSet {
             if leftClickHandler != nil && leftClickRecognizer == nil {
-                let gestureRecognizer = NSClickGestureRecognizer(
+                let gestureRecognizer = PressReportingClickGestureRecognizer(
                     target: self,
                     action: #selector(leftClick)
                 )
+                gestureRecognizer.pressChangeHandler = { [weak self] isPressed in
+                    self?.pressHandler?(isPressed)
+                }
                 addGestureRecognizer(gestureRecognizer)
                 leftClickRecognizer = gestureRecognizer
             } else if leftClickHandler == nil, let leftClickRecognizer {
+                // End any press in progress, since the recognizer is about to
+                // stop reporting presses.
+                leftClickRecognizer.pressChangeHandler = nil
+                if leftClickRecognizer.isPressed {
+                    pressHandler?(false)
+                }
                 removeGestureRecognizer(leftClickRecognizer)
                 self.leftClickRecognizer = nil
             }
@@ -52,7 +61,17 @@ final class NSCustomTapGestureTarget: NSView {
         }
     }
 
-    private var leftClickRecognizer: NSClickGestureRecognizer?
+    /// Called when the pressed state of the primary click changes.
+    var pressHandler: ((Bool) -> Void)? {
+        didSet {
+            // End any press in progress when presses stop being reported.
+            if pressHandler == nil, leftClickRecognizer?.isPressed == true {
+                oldValue?(false)
+            }
+        }
+    }
+
+    private var leftClickRecognizer: PressReportingClickGestureRecognizer?
     private var rightClickRecognizer: NSClickGestureRecognizer?
     private var longPressRecognizer: NSPressGestureRecognizer?
 
@@ -74,5 +93,66 @@ final class NSCustomTapGestureTarget: NSView {
         if sender.state != .ended {
             longPressHandler?()
         }
+    }
+}
+
+/// A click gesture recognizer that also reports whether its view is currently
+/// being pressed.
+///
+/// The click itself is recognized exactly as it is by `NSClickGestureRecognizer`
+/// (when the mouse button is released). The view is reported as pressed when the
+/// mouse button goes down over it, and as unpressed when the button is released,
+/// when the mouse is dragged outside of the view (it's reported as pressed again
+/// if dragged back in while the click can still be recognized), or when the
+/// recognizer fails or gets reset.
+final class PressReportingClickGestureRecognizer: NSClickGestureRecognizer {
+    /// Called whenever ``isPressed`` changes.
+    var pressChangeHandler: ((Bool) -> Void)?
+
+    /// Whether the view is currently being pressed.
+    private(set) var isPressed = false
+
+    /// Whether the gesture can still be recognized as a click.
+    private var canStillClick: Bool {
+        state == .possible || state == .began || state == .changed
+    }
+
+    private func setPressed(_ isPressed: Bool) {
+        guard isPressed != self.isPressed else {
+            return
+        }
+        self.isPressed = isPressed
+        pressChangeHandler?(isPressed)
+    }
+
+    private func isInsideView(_ event: NSEvent) -> Bool {
+        guard let view else {
+            return false
+        }
+        return view.bounds.contains(view.convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if event.buttonNumber == 0, canStillClick {
+            setPressed(isInsideView(event))
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        super.mouseDragged(with: event)
+        setPressed(canStillClick && isInsideView(event))
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        // Report the end of the press before the click's action runs, since the
+        // action may well remove the view.
+        setPressed(false)
+        super.mouseUp(with: event)
+    }
+
+    override func reset() {
+        super.reset()
+        setPressed(false)
     }
 }

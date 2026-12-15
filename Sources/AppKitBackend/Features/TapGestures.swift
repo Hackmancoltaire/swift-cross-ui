@@ -53,4 +53,12 @@ extension AppKitBackend: BackendFeatures.TapGestures {
                 tapGestureTarget.longPressHandler = action
         }
     }
+
+    public func updateTapGesturePressHandler(
+        _ container: Widget,
+        handler: ((Bool) -> Void)?
+    ) {
+        let tapGestureTarget = container.subviews[1] as! NSCustomTapGestureTarget
+        tapGestureTarget.pressHandler = handler
+    }
 }

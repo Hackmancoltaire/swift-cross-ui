@@ -37,6 +37,41 @@ extension View {
         OnTapGestureModifier(body: TupleView1(self), gesture: gesture, action: action)
     }
 
+    /// Adds an action to perform when the user taps or clicks this view, and
+    /// reports whether the view is currently being pressed.
+    ///
+    /// `onPressChange` is called with `true` when a press begins on the view
+    /// (e.g. the mouse button goes down over it), and with `false` when the
+    /// press ends, whether it's released, moves off the view, or gets
+    /// cancelled. This can be used to give custom controls a pressed
+    /// appearance. `action` is performed exactly as it would be by
+    /// ``View/onTapGesture(gesture:perform:)``.
+    ///
+    /// Presses are only reported for ``TapGesture/primary`` gestures, and only
+    /// on backends that support it; elsewhere, `onPressChange` is never called.
+    /// While the view is disabled, presses aren't reported.
+    ///
+    /// Any tappable elements within the view will no longer be tappable with
+    /// the same gesture type.
+    ///
+    /// - Parameters:
+    ///   - gesture: The type of gesture to listen for.
+    ///   - onPressChange: The action to perform when the view's pressed state
+    ///     changes. Receives whether the view is now pressed.
+    ///   - action: The action to perform.
+    public func onTapGesture(
+        gesture: TapGesture = .primary,
+        onPressChange: @escaping (_ isPressed: Bool) -> Void,
+        perform action: @escaping () -> Void
+    ) -> some View {
+        OnTapGestureModifier(
+            body: TupleView1(self),
+            gesture: gesture,
+            action: action,
+            pressAction: onPressChange
+        )
+    }
+
     /// Adds an action to run when this view is clicked. Any clickable elements
     /// within the view will no longer be clickable.
     @available(*, deprecated, renamed: "onTapGesture(gesture:perform:)")
@@ -51,6 +86,7 @@ struct OnTapGestureModifier<Content: View>: TypeSafeView {
     var body: TupleView1<Content>
     var gesture: TapGesture
     var action: () -> Void
+    var pressAction: ((Bool) -> Void)? = nil
 
     func children<Backend: BaseAppBackend>(
         backend: Backend,
@@ -101,6 +137,10 @@ struct OnTapGestureModifier<Content: View>: TypeSafeView {
             gesture: gesture,
             environment: environment,
             action: action
+        )
+        backend.updateTapGesturePressHandler(
+            widget,
+            handler: gesture == .primary && environment.isEnabled ? pressAction : nil
         )
     }
 }

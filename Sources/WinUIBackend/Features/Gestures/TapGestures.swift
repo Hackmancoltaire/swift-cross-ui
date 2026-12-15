@@ -20,7 +20,30 @@ extension WinUIBackend: BackendFeatures.TapGestures {
 
         tapGestureTarget.pointerPressed.addHandler { [weak tapGestureTarget] _, _ in
             guard let tapGestureTarget else { return }
+            // Report the press before running the click handler, since the
+            // click handler may remove the target.
+            tapGestureTarget.setPressed(true)
             tapGestureTarget.clickHandler?()
+        }
+
+        // The press ends when the pointer is released, leaves the target, or
+        // the press gets cancelled or loses capture.
+        tapGestureTarget.pointerReleased.addHandler { [weak tapGestureTarget] _, _ in
+            tapGestureTarget?.setPressed(false)
+        }
+        tapGestureTarget.pointerExited.addHandler { [weak tapGestureTarget] _, _ in
+            tapGestureTarget?.setPressed(false)
+        }
+        tapGestureTarget.pointerCanceled.addHandler { [weak tapGestureTarget] _, _ in
+            tapGestureTarget?.setPressed(false)
+        }
+        tapGestureTarget.pointerCaptureLost.addHandler { [weak tapGestureTarget] _, _ in
+            tapGestureTarget?.setPressed(false)
+        }
+        // The click handler runs on press, so a click that changes the view
+        // hierarchy can unload the target before the release reaches it.
+        tapGestureTarget.unloaded.addHandler { [weak tapGestureTarget] _, _ in
+            tapGestureTarget?.setPressed(false)
         }
         return tapGestureTarget
     }
@@ -36,5 +59,17 @@ extension WinUIBackend: BackendFeatures.TapGestures {
         }
         let tapGestureTarget = tapGestureTarget as! TapGestureTarget
         tapGestureTarget.clickHandler = environment.isEnabled ? action : {}
+    }
+
+    public func updateTapGesturePressHandler(
+        _ tapGestureTarget: Widget,
+        handler: ((Bool) -> Void)?
+    ) {
+        let tapGestureTarget = tapGestureTarget as! TapGestureTarget
+        if handler == nil {
+            // End any press in progress, reporting it to the previous handler.
+            tapGestureTarget.setPressed(false)
+        }
+        tapGestureTarget.pressHandler = handler
     }
 }
