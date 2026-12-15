@@ -16,6 +16,8 @@ The main two view composition primitives are ``VStack``, for vertical layouts, a
 - ``VerticalAlignment``
 - ``ZStack``
 - ``Flow``
+- ``FloatColumn``
+- ``FloatColumnSpec``
 - ``Text``
 - ``Image``
 - ``Color``

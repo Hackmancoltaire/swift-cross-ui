@@ -14,6 +14,8 @@
 - ``EnvironmentValues/layoutAlignment``
 - ``StackAlignment``
 - ``EnvironmentValues/flowLineSpacing``
+- ``EnvironmentValues/flowExclusion``
+- ``FlowExclusion``
 
 ### Actions
 

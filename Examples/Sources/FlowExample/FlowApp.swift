@@ -61,10 +61,36 @@ struct FlowApp: App {
                     .frame(width: Double(width), alignment: .leading)
                     .padding(8)
                     .background(Color.gray.opacity(0.1))
+
+                    // Two paragraphs wrapping around a figure anchored to the
+                    // first one.
+                    FloatColumn(FloatColumnSpec(anchors: [nil, nil, 0])) {
+                        paragraph(Self.loremIpsum)
+                        paragraph(Self.loremIpsum)
+                        Color.orange.frame(width: 120, height: 90)
+                    }
+                    .frame(width: Double(width), alignment: .leading)
                 }
                 .padding(10)
             }
         }
-        .defaultSize(width: 700, height: 400)
+        .defaultSize(width: 700, height: 600)
+    }
+
+    static let loremIpsum = """
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod \
+        tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim \
+        veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea \
+        commodo consequat.
+        """
+
+    /// A paragraph laid out a word at a time.
+    func paragraph(_ text: String) -> some View {
+        let words = text.split(separator: " ").map(String.init)
+        return Flow(spacing: 4, lineSpacing: 2) {
+            ForEach(Array(words.enumerated()), id: \.offset) { _, word in
+                Text(word)
+            }
+        }
     }
 }

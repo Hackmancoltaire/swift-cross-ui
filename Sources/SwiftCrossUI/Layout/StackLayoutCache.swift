@@ -19,6 +19,10 @@ struct StackLayoutCache {
     /// Whether to redistribute space on commit or not. `true` if and only if the
     /// stack was provided a proposed size with an unspecified perpendicular axis.
     let redistributeSpaceOnCommit: Bool
+    /// The blocks (by index among blocks) of a ``FloatColumn`` whose figures
+    /// were placed at the leading edge. Only used by float column layouts,
+    /// whose commit needs to place the figures where the layout put them.
+    var floatColumnLeadingBlocks: Set<Int> = []
 
     /// The initial value of the cache (just a dummy value, shouldn't ever be used).
     static let initial = StackLayoutCache(

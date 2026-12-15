@@ -203,6 +203,13 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
             hasHadFirstUpdate = true
         }
 
+        // Layouts computed with a different flow exclusion can't be reused
+        // (FloatColumn lays blocks out with different exclusions at the same
+        // proposed size).
+        if environment.flowExclusion != parentEnvironment.flowExclusion {
+            resultCache = [:]
+        }
+
         if proposedSize == lastProposedSize && !resultCache.isEmpty
             && (!parentEnvironment.allowLayoutCaching || environment.allowLayoutCaching),
            let currentLayout

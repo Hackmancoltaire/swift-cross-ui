@@ -124,6 +124,15 @@ public enum LayoutSystem {
             )
         }
 
+        if environment.floatColumn != nil {
+            return computeFloatColumnLayout(
+                children: children,
+                cache: &cache,
+                proposedSize: proposedSize,
+                environment: environment
+            )
+        }
+
         guard !environment.usesZStackLayout else {
             return computeZStackLayout(
                 container: container,
@@ -353,6 +362,18 @@ public enum LayoutSystem {
             commitFlowLayout(
                 container: container,
                 children: children,
+                layout: layout,
+                environment: environment,
+                backend: backend
+            )
+            return
+        }
+
+        if environment.floatColumn != nil {
+            commitFloatColumnLayout(
+                container: container,
+                children: children,
+                cache: cache,
                 layout: layout,
                 environment: environment,
                 backend: backend

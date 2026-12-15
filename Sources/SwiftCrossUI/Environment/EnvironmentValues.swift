@@ -261,6 +261,19 @@ extension EnvironmentValues {
     /// their children.
     @Entry public var flowLineSpacing: Int? = nil
 
+    /// An area at the top corner of the current ``Flow`` that the flow's lines
+    /// wrap around.
+    ///
+    /// Set with ``View/flowExclusion(_:)``.
+    @Entry public var flowExclusion: FlowExclusion? = nil
+
+    /// The configuration of the current ``FloatColumn``, or `nil` when not
+    /// laying out the children of a float column.
+    ///
+    /// Inherited by a ``ForEach`` or ``Group`` placed directly inside a float
+    /// column so that they lay out as part of it.
+    @Entry var floatColumn: FloatColumnSpec? = nil
+
     /// The alignment of content inside a ``ZStack``.
     /// Only gets used when ``usesZStackLayout`` is `true`.
     @Entry public var zStackContentAlignment: Alignment = .center
